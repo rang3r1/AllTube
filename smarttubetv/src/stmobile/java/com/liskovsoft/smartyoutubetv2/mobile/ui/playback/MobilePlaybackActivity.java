@@ -19,7 +19,12 @@ import androidx.lifecycle.Lifecycle;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
+import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.mobile.ui.base.ImmersiveBars;
+import com.liskovsoft.smartyoutubetv2.mobile.ui.miniplayer.MiniPlayerPolicy;
+import com.liskovsoft.smartyoutubetv2.mobile.ui.miniplayer.MiniPlayerState;
+import com.liskovsoft.smartyoutubetv2.mobile.ui.miniplayer.MiniPlayerTasks;
+import com.liskovsoft.smartyoutubetv2.mobile.ui.prefs.MobilePlayerStylePrefs;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackActivity;
 
@@ -87,12 +92,51 @@ public class MobilePlaybackActivity extends PlaybackActivity {
      */
     @Override
     public void onBackPressed() {
-        if (isInPipMode() || getPlayerData().getBackgroundMode() == PlayerData.BACKGROUND_MODE_PIP) {
+        boolean pipMode = getPlayerData().getBackgroundMode() == PlayerData.BACKGROUND_MODE_PIP;
+        if (isInPipMode() || pipMode) {
             super.onBackPressed();
             return;
         }
 
+        Video video = PlaybackPresenter.instance(this).getVideo();
+        if (MiniPlayerPolicy.shouldMinimise(
+                MobilePlayerStylePrefs.isMiniPlayerEnabled(this),
+                video != null, video != null && video.isShorts,
+                false, false,
+                PlaybackPresenter.instance(this).isEngineInitialized())) {
+            minimise();
+            return;
+        }
+
         finishReally();
+    }
+
+    /**
+     * Mini-player (#96): park this player (it stays alive in its own task, engine blocked as for
+     * PiP / background audio) and bring the browse task forward as it was left. The browse
+     * screens then show the bar. With no browse task (opened by a link) Home is started instead.
+     */
+    private void minimise() {
+        MiniPlayerState.setMinimised(true);
+        if (mMobileFragment != null) {
+            mMobileFragment.blockEngine(true);
+        }
+        getViewManager().removeTop(this);
+        if (!MiniPlayerTasks.bringBrowseForward(this)) {
+            getViewManager().startView(BrowseView.class);
+        }
+    }
+
+    /**
+     * While minimised the app is not "left" in the Home sense: skip the base class's background
+     * handling, which would pin this player as the screen the app reopens to.
+     */
+    @Override
+    public void onUserLeaveHint() {
+        if (MiniPlayerState.isMinimised()) {
+            return;
+        }
+        super.onUserLeaveHint();
     }
 
     /**
@@ -106,18 +150,17 @@ public class MobilePlaybackActivity extends PlaybackActivity {
      * {@code addTop()} then moved the app to the background again: the app "fell out" on Back and
      * vanished again when reopened from Recents.
      *
-     * Here: player-only mode is always cleared. If the player sits on top of an app screen, just
-     * finish it and Android reveals that very screen. If the player is the root of its own task
-     * (opened from outside), finish too, so Back returns to the calling app like any Android app;
-     * only a root player without that origin (e.g. PIP expanded) still goes through the shared
-     * path, which brings up Home.
+     * Mini-player (#96): the player now has its own task, so it is always that task's root. When
+     * the browse task exists, finish the player and bring that task forward as it was left; only
+     * without one (opened from outside, or Home already gone) does the shared path start Home.
      */
     @Override
     public void finishReally() {
+        MiniPlayerState.setMinimised(false);
         boolean playerOnly = getViewManager().isPlayerOnlyModeEnabled();
         getViewManager().enablePlayerOnlyMode(false);
 
-        if (isTaskRoot() && !playerOnly) {
+        if (!MiniPlayerTasks.hasBrowseTask(this) && !playerOnly) {
             super.finishReally();
             return;
         }
@@ -129,6 +172,7 @@ public class MobilePlaybackActivity extends PlaybackActivity {
         if (mMobileFragment != null) {
             mMobileFragment.onFinish();
         }
+        MiniPlayerTasks.bringBrowseForward(this);
     }
 
     /**
@@ -358,6 +402,7 @@ public class MobilePlaybackActivity extends PlaybackActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        MiniPlayerState.setMinimised(false); // expanded (bar tap, notification, new video)
         reapplyFullscreen();
         if (mForcedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
             watchForMatchingOrientation();
