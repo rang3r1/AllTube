@@ -90,6 +90,9 @@
     <string name="mobile_nav_search">Suche</string>
     <string name="mobile_player_audio_track">Tonspur</string>
     <string name="mobile_net_offline">Keine Internetverbindung</string>
+    <string name="mobile_net_waiting">Warte auf Verbindung…</string>
+    <string name="mobile_net_reconnected">Wieder verbunden</string>
+    <string name="mobile_net_gave_up">Fortsetzen fehlgeschlagen. Zum Wiederholen auf Play tippen.</string>
     <string name="mobile_account">Konto</string>
     <string name="mobile_my_channel">Mein Kanal</string>
     <string name="mobile_no_playlists">Noch keine Playlists</string>
