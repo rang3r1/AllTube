@@ -161,4 +161,5 @@
     <!-- Channel page empty / error state -->
     <string name="mobile_channel_empty">No videos here, or the channel couldn\'t be loaded.</string>
     <string name="mobile_channel_retry">Try again</string>
+    <string name="mobile_net_offline">No internet connection</string>
 </resources>
