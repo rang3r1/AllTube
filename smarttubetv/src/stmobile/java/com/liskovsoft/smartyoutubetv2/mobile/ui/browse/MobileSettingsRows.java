@@ -80,8 +80,11 @@ final class MobileSettingsRows {
             String aboutTitle = context != null ? context.getString(R.string.settings_about) : null;
             // Auto Frame Rate switches a TV's display mode; a phone has no use for it.
             String afrTitle = context != null ? context.getString(R.string.auto_frame_rate) : null;
+            // Remote control links this device as a cast target for a phone's YouTube app: a TV job.
+            String remoteTitle = context != null ? context.getString(R.string.settings_remote_control) : null;
             for (SettingsItem item : upstreamItems) {
-                if (item.title != null && (item.title.equals(aboutTitle) || item.title.equals(afrTitle))) {
+                if (item.title != null && (item.title.equals(aboutTitle) || item.title.equals(afrTitle)
+                        || item.title.equals(remoteTitle))) {
                     continue;
                 }
                 items.add(item);

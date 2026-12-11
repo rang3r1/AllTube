@@ -1,9 +1,11 @@
 package com.liskovsoft.smartyoutubetv2.mobile.ui.browse;
 
+import android.content.Context;
 import android.util.Log;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
+import com.liskovsoft.smartyoutubetv2.mobile.ui.dialogs.TvOnlySettings;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,7 +31,7 @@ final class MobileSettingsSearch {
      * @param scannable sections whose categories may be captured; others (phone-only rows that open
      *                  an AlertDialog, the async Accounts screen) are indexed by title only
      */
-    static List<SettingsSearchIndex.Entry> build(List<SettingsItem> items, Set<SettingsItem> scannable) {
+    static List<SettingsSearchIndex.Entry> build(Context activity, List<SettingsItem> items, Set<SettingsItem> scannable) {
         List<SettingsSearchIndex.Entry> index = new ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
             SettingsItem item = items.get(i);
@@ -39,7 +41,8 @@ final class MobileSettingsSearch {
             }
             final int pos = i;
             AppDialogPresenter.setCaptureListener((title, categories) ->
-                    index.addAll(SettingsSearchIndex.fromCategories(pos, item.title, categories)));
+                    index.addAll(SettingsSearchIndex.fromCategories(pos, item.title,
+                            TvOnlySettings.strip(activity, categories))));
             try {
                 item.onClick.run();
             } catch (RuntimeException e) {

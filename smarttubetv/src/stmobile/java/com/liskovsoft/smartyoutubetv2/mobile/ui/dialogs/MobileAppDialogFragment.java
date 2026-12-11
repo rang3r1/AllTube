@@ -164,6 +164,7 @@ public class MobileAppDialogFragment extends Fragment implements AppDialogView {
     @Override
     public void show(List<OptionCategory> categories, CharSequence title, boolean isExpandable,
                      boolean isTransparent, boolean isOverlay, int id) {
+        categories = TvOnlySettings.strip(getContext(), categories);
         boolean isComments = categories != null && categories.size() == 1
                 && categories.get(0).type == OptionCategory.TYPE_COMMENTS;
         if (!isComments) {
