@@ -27,6 +27,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.AppDialogView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
+import com.liskovsoft.smartyoutubetv2.mobile.ui.base.SheetDrag;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
 import java.util.ArrayDeque;
@@ -254,6 +255,7 @@ public class MobileAppDialogFragment extends Fragment implements AppDialogView {
 
             mRootFrame.setBackgroundResource(R.color.mobile_scrim);
             mRootFrame.setOnClickListener(v -> dismissSheet());
+            SheetDrag.attach(mContent, this::dismissSheet, mHandle, mHeader);
         } else {
             contentLp.height = ViewGroup.LayoutParams.MATCH_PARENT;
             contentLp.gravity = Gravity.TOP;
@@ -271,6 +273,7 @@ public class MobileAppDialogFragment extends Fragment implements AppDialogView {
             mRootFrame.setBackground(null);
             mRootFrame.setOnClickListener(null);
             mRootFrame.setClickable(false);
+            SheetDrag.detach(mHandle, mHeader);
         }
 
         mContent.setLayoutParams(contentLp);

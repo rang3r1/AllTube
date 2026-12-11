@@ -117,9 +117,6 @@ public class MobileBrowseFragment extends Fragment implements BrowseView, MediaS
             }
         });
 
-        view.findViewById(R.id.btn_search).setOnClickListener(v ->
-                SearchPresenter.instance(getContext()).startSearch(null));
-
         // Account switcher — mirrors SmartTube TV's title-bar orb (NavigateTitleView):
         // tap cycles to the next account, long-press opens account management.
         mAccountView = view.findViewById(R.id.btn_account);
@@ -181,9 +178,9 @@ public class MobileBrowseFragment extends Fragment implements BrowseView, MediaS
         });
         bindNavTab(view, R.id.nav_subscriptions, MediaGroup.TYPE_SUBSCRIPTIONS);
         bindNavTab(view, R.id.nav_playlists, MediaGroup.TYPE_USER_PLAYLISTS);
-        view.findViewById(R.id.nav_you).setOnClickListener(v -> {
+        view.findViewById(R.id.nav_search).setOnClickListener(v -> {
             Motion.tap(v);
-            mDrawer.openDrawer(GravityCompat.START);
+            SearchPresenter.instance(getContext()).startSearch(null);
         });
     }
 

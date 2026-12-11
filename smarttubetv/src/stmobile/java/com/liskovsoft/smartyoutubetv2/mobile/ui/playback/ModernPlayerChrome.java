@@ -28,6 +28,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerU
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.SeekBarSegment;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.mobile.ui.base.Motion;
+import com.liskovsoft.smartyoutubetv2.mobile.ui.base.SheetDrag;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.other.VideoPlayerGlue;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.previewtimebar.StoryboardManager;
@@ -142,6 +143,7 @@ final class ModernPlayerChrome {
         mSheetCard = mSheet.findViewById(R.id.modern_sheet_card);
         mSheetTitle = mSheet.findViewById(R.id.modern_sheet_title);
         mSheetList = mSheet.findViewById(R.id.modern_sheet_list);
+        SheetDrag.attach(mSheetCard, this::closeSheet, mSheet.findViewById(R.id.modern_sheet_handle), mSheetTitle);
         mSheetList.setLayoutManager(new LinearLayoutManager(activity));
 
         mRoot.findViewById(R.id.modern_collapse).setOnClickListener(v -> mActivity.onBackPressed());

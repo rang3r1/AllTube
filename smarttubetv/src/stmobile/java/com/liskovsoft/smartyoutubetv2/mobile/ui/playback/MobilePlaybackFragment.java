@@ -887,9 +887,10 @@ public class MobilePlaybackFragment extends PlaybackFragment {
             return handleShortsTouchEvent(event);
         }
 
-        // Portrait strip (#62): in the phone-style (Modern / Tap to pause) players a swipe up on
-        // the video goes full-screen, like the YouTube app. Classic has the panel button instead.
-        if (mLayoutState == 1 && mStyle.isModern() && handleStripSwipeUp(event, playerView)) {
+        // Portrait strip (#62): a swipe up on the video goes full-screen in the phone-style
+        // (Modern / Tap to pause) players (Classic has the panel button); a swipe down in every
+        // style shrinks the video to the PIP window, like the YouTube app's mini player.
+        if (mLayoutState == 1 && handleStripSwipe(event, playerView)) {
             return true;
         }
 
@@ -937,10 +938,10 @@ public class MobilePlaybackFragment extends PlaybackFragment {
 
     /**
      * Watches touches on the 16:9 strip without consuming them (taps keep working); a clear
-     * upward swipe that started on the video enters full-screen (#62). Returns true only for the
-     * ACTION_UP that completes such a swipe.
+     * swipe that started on the video goes full-screen (up, #62) or to PIP (down). Returns true
+     * only for the ACTION_UP that completes such a swipe.
      */
-    private boolean handleStripSwipeUp(MotionEvent event, View playerView) {
+    private boolean handleStripSwipe(MotionEvent event, View playerView) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 mStripDownX = event.getX();
@@ -954,9 +955,17 @@ public class MobilePlaybackFragment extends PlaybackFragment {
                 float dy = event.getY() - mStripDownY;
                 float dx = event.getX() - mStripDownX;
                 float minDy = 48 * getResources().getDisplayMetrics().density;
-                if (-dy > minDy && -dy > 2 * Math.abs(dx)
-                        && getActivity() instanceof MobilePlaybackActivity) {
+                int swipe = stripSwipeDirection(dx, dy, minDy);
+                if (swipe < 0 && mStyle.isModern() && getActivity() instanceof MobilePlaybackActivity) {
                     ((MobilePlaybackActivity) getActivity()).toggleFullscreen();
+                    return true;
+                }
+                // Same path as the player's PIP button; without PIP support a blocked engine would
+                // leave the sound playing behind a finished-looking player.
+                if (swipe > 0 && Helpers.isPictureInPictureSupported(getActivity())) {
+                    showOverlay(false);
+                    blockEngine(true);
+                    finish();
                     return true;
                 }
                 return false;
@@ -2317,6 +2326,12 @@ public class MobilePlaybackFragment extends PlaybackFragment {
             mLastCompact = compact;
             mLastStyle = mStyle;
         }
+    }
+
+    /** -1 = clearly up, 1 = clearly down, 0 = neither (too short or too sideways). */
+    static int stripSwipeDirection(float dx, float dy, float minDy) {
+        if (Math.abs(dy) <= minDy || Math.abs(dy) <= 2 * Math.abs(dx)) return 0;
+        return dy < 0 ? -1 : 1;
     }
 
     private boolean isInPipMode() {
