@@ -21,7 +21,8 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
 /**
- * The bar docked under a browse screen while the player is minimised (#96). It takes layout space
+ * The bar docked under a browse screen (above the bottom navigation where there is one) while
+ * the player is minimised (#96). It takes layout space
  * (the screen's content is re-parented into a vertical container above it) so no screen needs
  * bottom padding. State comes live from {@link PlaybackPresenter}; a 500 ms poll refreshes it
  * while the host activity is resumed.
@@ -103,6 +104,7 @@ public final class MiniPlayerBar {
             return;
         }
 
+        dockAboveBottomNav();
         mRoot.setVisibility(View.VISIBLE);
         String title = video.getTitleFull() != null ? video.getTitleFull() : video.getTitle();
         mTitle.setText(title != null ? title : "");
@@ -120,6 +122,21 @@ public final class MiniPlayerBar {
             mPosterUrl = url;
             Glide.with(mActivity).load(url).centerCrop().into(mPoster);
         }
+    }
+
+    /**
+     * Screens with the bottom navigation (Home) get the bar above it, as in the YouTube app. The nav
+     * comes from a fragment that may not exist yet at {@link #attach}, so this runs on show.
+     */
+    private void dockAboveBottomNav() {
+        View nav = mActivity.findViewById(R.id.mobile_bottom_nav);
+        if (nav == null || !(nav.getParent() instanceof LinearLayout) || mRoot.getParent() == nav.getParent()) {
+            return;
+        }
+        LinearLayout navParent = (LinearLayout) nav.getParent();
+        ((ViewGroup) mRoot.getParent()).removeView(mRoot);
+        navParent.addView(mRoot, navParent.indexOfChild(nav), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private void expand() {
