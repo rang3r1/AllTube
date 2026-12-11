@@ -146,4 +146,36 @@
     <string name="mobile_update_downloading">Update wird geladen … zum Installieren danach auf die Benachrichtigung tippen.</string>
     <string name="mobile_channel_empty">Hier gibt es keine Videos, oder der Kanal konnte nicht geladen werden.</string>
     <string name="mobile_channel_retry">Erneut versuchen</string>
+    <!-- Offline speichern -->
+    <string name="mobile_offline_drawer_entry">Gespeicherte Videos</string>
+    <string name="mobile_offline_player_row">Offline speichern</string>
+    <string name="mobile_offline_title">Gespeicherte Videos</string>
+    <string name="mobile_offline_back">Zurück</string>
+    <string name="mobile_offline_delete_all">Alle löschen</string>
+    <string name="mobile_offline_delete">Löschen</string>
+    <string name="mobile_offline_delete_one">„%1$s“ von diesem Gerät löschen?</string>
+    <string name="mobile_offline_delete_all_confirm">Alle gespeicherten Videos von diesem Gerät löschen? Das lässt sich nicht rückgängig machen.</string>
+    <string name="mobile_offline_wifi_only">Nur über WLAN herunterladen</string>
+    <string name="mobile_offline_empty">Noch nichts gespeichert. Öffne ein Video, tippe auf das Zahnrad und dann auf „Offline speichern“.</string>
+    <string name="mobile_offline_usage">%1$s belegt, %2$s frei</string>
+    <string name="mobile_offline_status_saving">Speichere %1$d %% (%2$s von %3$s). Zum Pausieren tippen.</string>
+    <string name="mobile_offline_status_paused">Pausiert (%1$s gespeichert). Zum Fortsetzen tippen.</string>
+    <string name="mobile_offline_status_failed">Speichern fehlgeschlagen: %1$s Zum Wiederholen tippen.</string>
+    <string name="mobile_offline_status_waiting">Warte auf Verbindung. Zum Pausieren tippen.</string>
+    <string name="mobile_offline_channel">Gespeicherte Videos</string>
+    <string name="mobile_offline_saving">Video wird gespeichert</string>
+    <string name="mobile_offline_saved">Offline gespeichert</string>
+    <string name="mobile_offline_cancel">Abbrechen</string>
+    <string name="mobile_offline_already">Bereits gespeichert.</string>
+    <string name="mobile_offline_started">Speichern gestartet. Du findest es im Menü unter „Gespeicherte Videos“.</string>
+    <string name="mobile_offline_started_wifi">Gespeichert wird, sobald WLAN da ist. Du findest es im Menü unter „Gespeicherte Videos“.</string>
+    <string name="mobile_offline_cant_live">Livestreams lassen sich nicht speichern.</string>
+    <string name="mobile_offline_cant_generic">Dieses Video lässt sich gerade nicht speichern.</string>
+    <string name="mobile_offline_no_space">Nicht genug freier Speicher.</string>
+    <string name="mobile_offline_damaged">Dieses gespeicherte Video ist beschädigt. Lösche es unter „Gespeicherte Videos“ und speichere es neu.</string>
+    <string name="mobile_offline_notice_title">Zum Offline-Ansehen speichern</string>
+    <string name="mobile_offline_notice_message">Gespeicherte Videos bleiben in der gewählten Qualität auf diesem Gerät, nur für dich zum Offline-Ansehen. Sie liegen im privaten Speicher der App, lassen sich von hier nicht teilen und werden beim Deinstallieren entfernt. Bitte respektiere die Urheber: Speichere nur, was du auch normal ansehen würdest. Manche Videos lassen sich nicht speichern.</string>
+    <string name="mobile_offline_notice_save">Speichern</string>
+    <string name="mobile_offline_quality_title">Zum späteren Ansehen speichern</string>
+    <string name="mobile_offline_audio_only">Nur Audio</string>
 </resources>
