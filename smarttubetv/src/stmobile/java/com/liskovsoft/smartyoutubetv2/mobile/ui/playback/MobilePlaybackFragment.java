@@ -942,7 +942,7 @@ public class MobilePlaybackFragment extends PlaybackFragment {
 
         // Portrait strip (#62): a swipe up on the video goes full-screen in the phone-style
         // (Modern / Tap to pause) players (Classic has the panel button); a swipe down in every
-        // style shrinks the video to the PIP window, like the YouTube app's mini player.
+        // style shrinks the video to the mini-player bar (or, with it off, the PIP window).
         if (mLayoutState == 1 && handleStripSwipe(event, playerView)) {
             return true;
         }
@@ -1013,8 +1013,13 @@ public class MobilePlaybackFragment extends PlaybackFragment {
                     ((MobilePlaybackActivity) getActivity()).toggleFullscreen();
                     return true;
                 }
-                // Same path as the player's PIP button; without PIP support a blocked engine would
-                // leave the sound playing behind a finished-looking player.
+                // Down: to the mini-player bar (#96) like the YouTube app; with it off, the same path
+                // as the PIP button. Without PIP support a blocked engine would leave the sound
+                // playing behind a finished-looking player.
+                if (swipe > 0 && getActivity() instanceof MobilePlaybackActivity
+                        && ((MobilePlaybackActivity) getActivity()).minimiseBySwipe()) {
+                    return true;
+                }
                 if (swipe > 0 && Helpers.isPictureInPictureSupported(getActivity())) {
                     showOverlay(false);
                     blockEngine(true);

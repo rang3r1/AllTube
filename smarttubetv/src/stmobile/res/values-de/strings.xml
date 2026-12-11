@@ -181,4 +181,10 @@
     <string name="mobile_offline_notice_save">Speichern</string>
     <string name="mobile_offline_quality_title">Zum späteren Ansehen speichern</string>
     <string name="mobile_offline_audio_only">Nur Audio</string>
+    <!-- Mini-Player -->
+    <string name="mobile_mini_player_title">Mini-Player</string>
+    <string name="mobile_mini_player_on">An: Zurück oder Wisch nach unten verkleinert das Video zu einer Leiste</string>
+    <string name="mobile_mini_player_off">Aus: Zurück schließt das Video</string>
+    <string name="mobile_mini_player_play_pause">Wiedergabe oder Pause</string>
+    <string name="mobile_mini_player_close">Video schließen</string>
 </resources>

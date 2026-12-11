@@ -164,6 +164,18 @@ public class MobilePlaybackActivity extends PlaybackActivity {
 
     private static final String TAG_MINI = "MiniPlayer";
 
+    /** Swipe down on the upright video: to the mini-player bar when Back would minimise too. */
+    boolean minimiseBySwipe() {
+        PlaybackPresenter presenter = PlaybackPresenter.instance(this);
+        Video video = presenter.getVideo();
+        if (!MiniPlayerPolicy.shouldMinimise(MobilePlayerStylePrefs.isMiniPlayerEnabled(this),
+                video != null, video != null && video.isShorts, isInPipMode(), presenter.isEngineInitialized())) {
+            return false;
+        }
+        minimise();
+        return true;
+    }
+
     /**
      * Mini-player (#96): park this player (it stays alive in its own task, engine blocked as for
      * PiP / background audio) and bring the browse task forward as it was left. The browse

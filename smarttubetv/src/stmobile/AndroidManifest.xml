@@ -96,7 +96,6 @@
             android:taskAffinity="${applicationId}.player"
             android:exported="false"
             android:launchMode="singleTask"
-            android:taskAffinity="${applicationId}.player"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
             android:screenOrientation="behind"
             android:supportsPictureInPicture="true"
