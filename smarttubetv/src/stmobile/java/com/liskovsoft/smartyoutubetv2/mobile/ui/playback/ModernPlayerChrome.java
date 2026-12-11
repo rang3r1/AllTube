@@ -526,13 +526,47 @@ final class ModernPlayerChrome {
         rows.add(new Action(R.id.action_mobile_back, mActivity.getString(R.string.mobile_player_back_to_settings)));
         for (FormatItem format : audioTrackChoices()) {
             String language = SubtitleTrack.trim(format.getLanguage());
-            String name = TextUtils.isEmpty(language) ? mActivity.getString(R.string.original_lang) : language;
+            String name = TextUtils.isEmpty(language) ? mActivity.getString(R.string.original_lang)
+                    : audioLabel(language, java.util.Locale.getDefault(),
+                    mActivity.getString(R.string.mobile_audio_original),
+                    mActivity.getString(R.string.mobile_audio_dubbed),
+                    mActivity.getString(R.string.mobile_audio_dubbed_auto));
             boolean selected = (language == null ? "" : language).equals(currentKey);
             rows.add(new AudioTrackAction(format, selected ? "✓  " + name : name));
         }
         mSheetTitle.setText(R.string.mobile_player_audio_track);
         mSheetList.setAdapter(new ActionAdapter(rows));
         showSheet(Math.min(rows.size() * dp(SHEET_ROW_HEIGHT_DP), maxSheetListHeight()));
+    }
+
+    /**
+     * "de-de (dubbed-auto)" becomes "Deutsch (automatisch synchronisiert)": the language name in the
+     * phone's language, the YouTube track kind translated. Unknown parts stay as they are.
+     */
+    static String audioLabel(String raw, java.util.Locale display, String original, String dubbed, String dubbedAuto) {
+        String code = raw.trim();
+        String kind = null;
+        int paren = code.indexOf(" (");
+        if (paren > 0 && code.endsWith(")")) {
+            kind = code.substring(paren + 2, code.length() - 1);
+            code = code.substring(0, paren);
+        }
+        String language = new java.util.Locale(code.split("[-_]")[0]).getDisplayLanguage(display);
+        if (language.isEmpty() || language.equalsIgnoreCase(code.split("[-_]")[0])) {
+            language = code;
+        } else {
+            language = language.substring(0, 1).toUpperCase(display) + language.substring(1);
+        }
+        if (kind == null) {
+            return language;
+        }
+        switch (kind) {
+            case "original": kind = original; break;
+            case "dubbed": kind = dubbed; break;
+            case "dubbed-auto": kind = dubbedAuto; break;
+            default: break;
+        }
+        return language + " (" + kind + ")";
     }
 
     /** Applies for this video only; the persisted audio preference (Video settings) is left alone. */
