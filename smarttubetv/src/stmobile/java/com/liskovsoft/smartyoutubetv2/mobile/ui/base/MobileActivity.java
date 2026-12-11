@@ -116,8 +116,10 @@ public abstract class MobileActivity extends MotherActivity {
     }
 
     private void applySystemBars() {
-        // Overlays (settings, dialogs) opened from the player keep its full-screen window (#47).
-        if (!registersInViewStack() && getViewManager().isPlayerInForeground()) {
+        // Overlays (settings, dialogs) opened from the player follow its bars: hidden only in
+        // landscape (#47).
+        if (!registersInViewStack() && getViewManager().isPlayerInForeground()
+                && ImmersiveBars.hideOverPlayer(this)) {
             ImmersiveBars.apply(this);
         } else {
             ImmersiveBars.show(this);

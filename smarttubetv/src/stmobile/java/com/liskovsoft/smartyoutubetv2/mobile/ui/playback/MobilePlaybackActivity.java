@@ -3,13 +3,16 @@ package com.liskovsoft.smartyoutubetv2.mobile.ui.playback;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.OrientationEventListener;
 import android.view.View;
+import android.view.Window;
 
+import androidx.core.view.WindowCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
 
@@ -317,15 +320,33 @@ public class MobilePlaybackActivity extends PlaybackActivity {
     }
 
     private void reapplyFullscreen() {
-        if (!isInPipMode()) {
+        if (isInPipMode()) {
+            return;
+        }
+        if (ImmersiveBars.hideOverPlayer(this)) {
             ImmersiveBars.apply(this);
+        } else {
+            showBars();
         }
     }
 
     private void reassertFullscreen() {
-        if (!isInPipMode()) {
-            ImmersiveBars.reassert(this);
+        if (isInPipMode()) {
+            return;
         }
+        if (ImmersiveBars.hideOverPlayer(this)) {
+            ImmersiveBars.reassert(this);
+        } else {
+            showBars();
+        }
+    }
+
+    /** Upright player: bars visible, the status bar black over the video like the YouTube app. */
+    private void showBars() {
+        ImmersiveBars.show(this);
+        Window window = getWindow();
+        window.setStatusBarColor(Color.BLACK);
+        WindowCompat.getInsetsController(window, window.getDecorView()).setAppearanceLightStatusBars(false);
     }
 
     @Override

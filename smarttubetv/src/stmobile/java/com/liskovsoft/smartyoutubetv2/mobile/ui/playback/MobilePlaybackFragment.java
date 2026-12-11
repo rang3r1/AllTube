@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
@@ -221,6 +222,8 @@ public class MobilePlaybackFragment extends PlaybackFragment {
     private boolean mReplayingTouch;
     // Display-cutout bands that cover the ends of an edge (#47, see CutoutGuard).
     private androidx.core.graphics.Insets mCutoutBands = androidx.core.graphics.Insets.NONE;
+    // Status and navigation bars actually showing (upright player keeps them, see ImmersiveBars).
+    private androidx.core.graphics.Insets mBarInsets = androidx.core.graphics.Insets.NONE;
     // Hides the Shorts chrome (action rail + back button + seek bar). Only ever scheduled when
     // the auto-hide setting is on, so firing always means "hide now".
     private final Runnable mHideShortsChr = () -> setShortsChrome(false);
@@ -1502,6 +1505,10 @@ public class MobilePlaybackFragment extends PlaybackFragment {
     private void initCutoutGuard(Activity activity) {
         ViewCompat.setOnApplyWindowInsetsListener(mRoot, (v, insets) -> {
             mCutoutBands = CutoutGuard.bands(activity, insets);
+            // Below API 30 the bar insets are stable (always "showing"), and the bars stay hidden there.
+            mBarInsets = VERSION.SDK_INT >= 30
+                    ? insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                    : androidx.core.graphics.Insets.NONE;
             v.post(this::applyCutoutPadding);
             return insets; // pass through untouched: the player's own views lay out as before
         });
@@ -1518,13 +1525,18 @@ public class MobilePlaybackFragment extends PlaybackFragment {
         if (mRoot == null || !isAdded()) return;
         boolean portrait = getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
         int top = 0;
-        if (portrait && mCutoutBands.top > 0) {
+        int bottom = 0;
+        int band = Math.max(mCutoutBands.top, mBarInsets.top);
+        if (portrait && band > 0) {
             int[] loc = new int[2];
             mRoot.getLocationInWindow(loc);
-            top = Math.max(0, mCutoutBands.top - loc[1]);
+            top = Math.max(0, band - loc[1]);
         }
-        if (mRoot.getPaddingTop() != top) {
-            mRoot.setPadding(mRoot.getPaddingLeft(), top, mRoot.getPaddingRight(), mRoot.getPaddingBottom());
+        if (portrait) {
+            bottom = mBarInsets.bottom;
+        }
+        if (mRoot.getPaddingTop() != top || mRoot.getPaddingBottom() != bottom) {
+            mRoot.setPadding(mRoot.getPaddingLeft(), top, mRoot.getPaddingRight(), bottom);
         }
         if (mModernChrome != null) {
             mModernChrome.setCutoutBands(mCutoutBands);
