@@ -50,9 +50,11 @@ public final class ImmersiveBars {
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
         boolean night = (activity.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        // Upstream's translucent flags draw a grey scrim behind the bars.
+        // Upstream's translucent flags draw a grey scrim behind the bars; the player theme's
+        // windowFullscreen would keep the status bar hidden.
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
-                | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
+                | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+                | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         int background = ContextCompat.getColor(activity, R.color.mobile_background);
         window.setStatusBarColor(background);
         window.setNavigationBarColor(background);
@@ -127,6 +129,14 @@ public final class ImmersiveBars {
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
         controller.show(showing);
         controller.hide(showing);
+    }
+
+    /**
+     * Player and the overlays opened over it: bars hide only for the landscape (full-screen)
+     * video. Upright they stay, so a single swipe goes Home, as in the YouTube app.
+     */
+    public static boolean hideOverPlayer(Activity activity) {
+        return activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
     }
 
     private static boolean isEnabled(Activity activity) {

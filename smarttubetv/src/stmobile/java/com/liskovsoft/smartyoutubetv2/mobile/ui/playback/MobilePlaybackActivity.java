@@ -3,20 +3,30 @@ package com.liskovsoft.smartyoutubetv2.mobile.ui.playback;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.OrientationEventListener;
 import android.view.View;
+import android.view.Window;
 
+import androidx.activity.OnBackPressedCallback;
+import androidx.core.view.WindowCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
+import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.mobile.ui.base.ImmersiveBars;
+import com.liskovsoft.smartyoutubetv2.mobile.ui.miniplayer.MiniPlayerPolicy;
+import com.liskovsoft.smartyoutubetv2.mobile.ui.miniplayer.MiniPlayerState;
+import com.liskovsoft.smartyoutubetv2.mobile.ui.miniplayer.MiniPlayerTasks;
+import com.liskovsoft.smartyoutubetv2.mobile.ui.prefs.MobilePlayerStylePrefs;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackActivity;
 
@@ -57,11 +67,13 @@ public class MobilePlaybackActivity extends PlaybackActivity {
 
         applyOrientationForCurrentVideo();
         watchSystemBars();
+        registerBackCallback();
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        mSlideUpPending = intent != null && intent.getBooleanExtra(MiniPlayerTasks.EXTRA_EXPAND, false);
         applyOrientationForCurrentVideo();
     }
 
@@ -84,12 +96,197 @@ public class MobilePlaybackActivity extends PlaybackActivity {
      */
     @Override
     public void onBackPressed() {
-        if (isInPipMode() || getPlayerData().getBackgroundMode() == PlayerData.BACKGROUND_MODE_PIP) {
-            super.onBackPressed();
+        handleBack("onBackPressed");
+    }
+
+    /**
+     * Back can arrive two ways: the legacy {@link #onBackPressed()}, or (predictive back, target
+     * SDK 33+/Android 14+) the AndroidX dispatcher, which does NOT call a subclass's
+     * onBackPressed override — it runs enabled callbacks and otherwise falls back to the
+     * platform's own onBackPressed. Registering a callback makes both routes share this logic.
+     */
+    private void registerBackCallback() {
+        mBackCallback = new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                handleBack("dispatcher");
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, mBackCallback);
+    }
+
+    private OnBackPressedCallback mBackCallback;
+
+    private void handleBack(String source) {
+        boolean pipMode = getPlayerData().getBackgroundMode() == PlayerData.BACKGROUND_MODE_PIP;
+        boolean inPip = isInPipMode();
+        if (inPip) {
+            Log.d(TAG_MINI, "Back(" + source + "): already in PiP window -> base");
+            // The base class must run without this callback re-entering handleBack().
+            mBackCallback.setEnabled(false);
+            try {
+                super.onBackPressed();
+            } finally {
+                mBackCallback.setEnabled(true);
+            }
+            return;
+        }
+
+        PlaybackPresenter presenter = PlaybackPresenter.instance(this);
+        Video video = presenter.getVideo();
+        boolean enabled = MobilePlayerStylePrefs.isMiniPlayerEnabled(this);
+        boolean hasVideo = video != null;
+        boolean shorts = video != null && video.isShorts;
+        boolean engine = presenter.isEngineInitialized();
+        boolean minimise = MiniPlayerPolicy.shouldMinimise(enabled, hasVideo, shorts, false, engine);
+        if (!minimise && pipMode && !shorts) {
+            // Mini-player off (or no live engine) with Background mode = PiP: the base class
+            // enters PiP on Back, as it always did.
+            Log.d(TAG_MINI, "Back(" + source + "): enabled=" + enabled + " bgModePip -> base (PiP)");
+            mBackCallback.setEnabled(false);
+            try {
+                super.onBackPressed();
+            } finally {
+                mBackCallback.setEnabled(true);
+            }
+            return;
+        }
+        Log.d(TAG_MINI, "Back(" + source + "): enabled=" + enabled + " hasVideo=" + hasVideo
+                + " shorts=" + shorts + " engineInit=" + engine + " bgMode="
+                + getPlayerData().getBackgroundMode() + " -> " + (minimise ? "minimise" : "finishReally"));
+        if (minimise) {
+            minimise();
             return;
         }
 
         finishReally();
+    }
+
+    private static final String TAG_MINI = "MiniPlayer";
+
+    /** Swipe down on the upright video: to the mini-player bar when Back would minimise too. */
+    boolean minimiseBySwipe() {
+        PlaybackPresenter presenter = PlaybackPresenter.instance(this);
+        Video video = presenter.getVideo();
+        if (!MiniPlayerPolicy.shouldMinimise(MobilePlayerStylePrefs.isMiniPlayerEnabled(this),
+                video != null, video != null && video.isShorts, isInPipMode(), presenter.isEngineInitialized())) {
+            return false;
+        }
+        minimise();
+        return true;
+    }
+
+    /**
+     * Mini-player (#96): park this player (it stays alive in its own task, engine blocked as for
+     * PiP / background audio) and bring the browse task forward as it was left. The browse
+     * screens then show the bar. With no browse task (opened by a link) Home is started instead.
+     */
+    private void minimise() {
+        if (mSlidingDown) {
+            return; // a second Back during the slide
+        }
+        MiniPlayerState.setMinimised(true);
+        if (mMobileFragment != null) {
+            mMobileFragment.blockEngine(true);
+        }
+        getViewManager().removeTop(this);
+        slideDownThen(() -> {
+            boolean moved = MiniPlayerTasks.bringBrowseForward(this);
+            Log.d(TAG_MINI, "minimise(): fragment=" + (mMobileFragment != null) + " browseTaskMoved=" + moved
+                    + (moved ? "" : " -> starting Home"));
+            if (!moved) {
+                getViewManager().startView(BrowseView.class);
+            }
+            suppressSystemTransition();
+        });
+    }
+
+    private static final long SLIDE_MS = 220;
+    private boolean mSlidingDown;
+    private boolean mSlideUpPending;
+
+    /**
+     * The system task animation (a sideways slide on Samsung / WM Shell) can't be replaced by an
+     * app, so the player slides itself down off screen first, and the task switch then only shows
+     * the browse screen arriving (#96).
+     */
+    private void slideDownThen(Runnable then) {
+        View decor = getWindow().getDecorView();
+        int height = decor.getHeight();
+        if (height <= 0 || mSlidingDown) {
+            then.run();
+            return;
+        }
+        mSlidingDown = true;
+        decor.animate().cancel();
+        decor.animate().translationY(height).setDuration(SLIDE_MS)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .withEndAction(() -> {
+                    mSlidingDown = false;
+                    then.run();
+                }).start();
+    }
+
+    /** Play the entry slide-up once, when the bar asked to expand (see onNewIntent / onResume). */
+    private void slideUpIfRequested() {
+        View decor = getWindow().getDecorView();
+        decor.animate().cancel();
+        int height = decor.getHeight();
+        if (mSlideUpPending && height > 0) {
+            decor.setTranslationY(height);
+            decor.animate().translationY(0).setDuration(SLIDE_MS)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        } else {
+            decor.setTranslationY(0);
+        }
+        mSlideUpPending = false;
+    }
+
+    private void resetSlide() {
+        View decor = getWindow().getDecorView();
+        decor.animate().cancel();
+        decor.setTranslationY(0);
+        mSlidingDown = false;
+    }
+
+    @SuppressWarnings("deprecation")
+    private void suppressSystemTransition() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 34) {
+                overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0);
+            } else {
+                overridePendingTransition(0, 0);
+            }
+        } catch (RuntimeException ignored) {
+            // cosmetic only
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        Log.d(TAG_MINI, "player onStop: minimised=" + MiniPlayerState.isMinimised() + " finishing="
+                + isFinishing() + " engineBlocked=" + PlaybackPresenter.instance(this).isEngineBlocked()
+                + " engineInit=" + PlaybackPresenter.instance(this).isEngineInitialized());
+        resetSlide(); // parked / stopped: never leave the player offset
+        super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        Log.d(TAG_MINI, "player onDestroy: minimised=" + MiniPlayerState.isMinimised() + " finishing=" + isFinishing());
+        super.onDestroy();
+    }
+
+    /**
+     * While minimised the app is not "left" in the Home sense: skip the base class's background
+     * handling, which would pin this player as the screen the app reopens to.
+     */
+    @Override
+    public void onUserLeaveHint() {
+        if (MiniPlayerState.isMinimised()) {
+            return;
+        }
+        super.onUserLeaveHint();
     }
 
     /**
@@ -103,18 +300,18 @@ public class MobilePlaybackActivity extends PlaybackActivity {
      * {@code addTop()} then moved the app to the background again: the app "fell out" on Back and
      * vanished again when reopened from Recents.
      *
-     * Here: player-only mode is always cleared. If the player sits on top of an app screen, just
-     * finish it and Android reveals that very screen. If the player is the root of its own task
-     * (opened from outside), finish too, so Back returns to the calling app like any Android app;
-     * only a root player without that origin (e.g. PIP expanded) still goes through the shared
-     * path, which brings up Home.
+     * Mini-player (#96): the player now has its own task, so it is always that task's root. When
+     * the browse task exists, finish the player and bring that task forward as it was left; only
+     * without one (opened from outside, or Home already gone) does the shared path start Home.
      */
     @Override
     public void finishReally() {
+        Log.d(TAG_MINI, "finishReally(): browseTask=" + MiniPlayerTasks.hasBrowseTask(this));
+        MiniPlayerState.setMinimised(false);
         boolean playerOnly = getViewManager().isPlayerOnlyModeEnabled();
         getViewManager().enablePlayerOnlyMode(false);
 
-        if (isTaskRoot() && !playerOnly) {
+        if (!MiniPlayerTasks.hasBrowseTask(this) && !playerOnly) {
             super.finishReally();
             return;
         }
@@ -126,6 +323,7 @@ public class MobilePlaybackActivity extends PlaybackActivity {
         if (mMobileFragment != null) {
             mMobileFragment.onFinish();
         }
+        MiniPlayerTasks.bringBrowseForward(this);
     }
 
     /**
@@ -317,19 +515,38 @@ public class MobilePlaybackActivity extends PlaybackActivity {
     }
 
     private void reapplyFullscreen() {
-        if (!isInPipMode()) {
+        if (isInPipMode()) {
+            return;
+        }
+        if (ImmersiveBars.hideOverPlayer(this)) {
             ImmersiveBars.apply(this);
+        } else {
+            showBars();
         }
     }
 
     private void reassertFullscreen() {
-        if (!isInPipMode()) {
-            ImmersiveBars.reassert(this);
+        if (isInPipMode()) {
+            return;
         }
+        if (ImmersiveBars.hideOverPlayer(this)) {
+            ImmersiveBars.reassert(this);
+        } else {
+            showBars();
+        }
+    }
+
+    /** Upright player: bars visible, the status bar black over the video like the YouTube app. */
+    private void showBars() {
+        ImmersiveBars.show(this);
+        Window window = getWindow();
+        window.setStatusBarColor(Color.BLACK);
+        WindowCompat.getInsetsController(window, window.getDecorView()).setAppearanceLightStatusBars(false);
     }
 
     @Override
     protected void onPause() {
+        getWindow().getDecorView().animate().cancel(); // never leave a slide running while paused
         super.onPause();
         stopOrientationWatch();
     }
@@ -337,6 +554,8 @@ public class MobilePlaybackActivity extends PlaybackActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        MiniPlayerState.setMinimised(false); // expanded (bar tap, notification, new video)
+        slideUpIfRequested();
         reapplyFullscreen();
         if (mForcedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
             watchForMatchingOrientation();

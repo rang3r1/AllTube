@@ -1,5 +1,16 @@
 # Änderungen
 
+## Dezember 2026 (Mini-Player, Offline speichern, kein Dauer-Vollbild)
+
+- **Kein Dauer-Vollbild mehr:** Im Hochformat bleiben Statusleiste und Navigationsleiste sichtbar, ein Wisch führt direkt zum Homescreen. Nur das Querformat-Video läuft im Vollbild.
+- **Mini-Player:** Zurück oder ein Wisch nach unten verkleinert das Video zu einer Leiste über der unteren Navigation. Antippen öffnet es wieder, das X schließt es. In den Einstellungen abschaltbar.
+- **Offline speichern:** Im Zahnrad-Menü des Players lassen sich Videos bis 1080p oder als reines Audio speichern, standardmäßig nur über WLAN. Sie liegen unter „Gespeicherte Videos“ im Menü.
+- **Tonspur:** Im Zahnrad-Menü wählst du die Sprache des Videos direkt, mit lesbaren Namen wie „Deutsch (automatisch synchronisiert)“.
+- **Einstellungen:** Neue Suche. Optionen, die nur am Fernseher Sinn ergeben, sind ausgeblendet.
+- **Gesten:** Menüs von unten lassen sich am Griff nach unten wegziehen. Die Suche sitzt in der unteren Leiste.
+- **Netz:** Nach einem Verbindungsabbruch spielt das Video von selbst weiter. Ohne Internet erscheint ein klarer Hinweis.
+- **Basis:** SmartTube 32.93 mit neueren Wiedergabe-Fixes.
+
 ## November 2026 (Animation und Haptik)
 
 - **Haptik:** Like, Dislike, Abo, Glocke und die Tabs der unteren Leiste geben ein kurzes Feedback. Spulen per Doppeltippen und Lautstärke oder Helligkeit am Anschlag tickt leicht. Es gilt die Android-Einstellung „Berührungsfeedback“.

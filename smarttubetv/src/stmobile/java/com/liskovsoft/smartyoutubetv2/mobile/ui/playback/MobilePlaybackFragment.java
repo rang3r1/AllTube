@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
@@ -49,6 +50,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.mobile.notifications.MediaNotificationService;
+import com.liskovsoft.smartyoutubetv2.mobile.ui.miniplayer.MiniPlayerState;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.mobile.ui.base.CutoutGuard;
@@ -221,6 +223,8 @@ public class MobilePlaybackFragment extends PlaybackFragment {
     private boolean mReplayingTouch;
     // Display-cutout bands that cover the ends of an edge (#47, see CutoutGuard).
     private androidx.core.graphics.Insets mCutoutBands = androidx.core.graphics.Insets.NONE;
+    // Status and navigation bars actually showing (upright player keeps them, see ImmersiveBars).
+    private androidx.core.graphics.Insets mBarInsets = androidx.core.graphics.Insets.NONE;
     // Hides the Shorts chrome (action rail + back button + seek bar). Only ever scheduled when
     // the auto-hide setting is on, so firing always means "hide now".
     private final Runnable mHideShortsChr = () -> setShortsChrome(false);
@@ -232,6 +236,32 @@ public class MobilePlaybackFragment extends PlaybackFragment {
      * returns to full-screen.
      */
     private final List<VideoGroup> mSuggestionGroups = new ArrayList<>();
+
+    /** Resumes from the same position when the network returns after a drop. See NetworkResumeHelper. */
+    private final NetworkResumeHelper mNetworkResume = new NetworkResumeHelper(new NetworkResumeHelper.Host() {
+        @Override public Context getContext() { return MobilePlaybackFragment.this.getContext(); }
+        @Override public boolean isEngineActive() { return isEngineInitialized(); }
+        @Override public boolean getPlayWhenReady() { return isEngineInitialized() && MobilePlaybackFragment.this.getPlayWhenReady(); }
+        @Override public boolean isPlaying() { return isEngineInitialized() && MobilePlaybackFragment.this.isPlaying(); }
+        @Override public void restartEngine() { MobilePlaybackFragment.this.restartEngine(); }
+        @Override public void showHint(int stringResId) {
+            Context ctx = MobilePlaybackFragment.this.getContext();
+            if (ctx != null) MessageHelpers.showMessage(ctx, ctx.getString(stringResId));
+        }
+    });
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        mNetworkResume.start();
+    }
+
+    @Override
+    public void onDestroy() {
+        // Not onStop: background audio / mini-player must keep recovering while stopped.
+        mNetworkResume.stop();
+        super.onDestroy();
+    }
 
     @Override
     public void onResume() {
@@ -300,6 +330,29 @@ public class MobilePlaybackFragment extends PlaybackFragment {
                 MediaNotificationService.stop(ctx);
             }
         }
+    }
+
+    /** Mini-player (#96): log engine blocking so a failed minimise can be read from logcat. */
+    @Override
+    public void blockEngine(boolean block) {
+        super.blockEngine(block);
+        android.util.Log.d("MiniPlayer", "blockEngine(" + block + ") minimised="
+                + MiniPlayerState.isMinimised());
+    }
+
+    /**
+     * Mini-player (#96): never release the engine while the player is minimised, whatever the
+     * block flag says (the flag is cleared by several unrelated resume paths).
+     */
+    @Override
+    public void maybeReleasePlayer() {
+        boolean minimised = MiniPlayerState.isMinimised();
+        android.util.Log.d("MiniPlayer", "maybeReleasePlayer(): minimised=" + minimised
+                + " blocked=" + isEngineBlocked() + (minimised ? " -> kept" : ""));
+        if (minimised) {
+            return;
+        }
+        super.maybeReleasePlayer();
     }
 
     @Override
@@ -887,9 +940,10 @@ public class MobilePlaybackFragment extends PlaybackFragment {
             return handleShortsTouchEvent(event);
         }
 
-        // Portrait strip (#62): in the phone-style (Modern / Tap to pause) players a swipe up on
-        // the video goes full-screen, like the YouTube app. Classic has the panel button instead.
-        if (mLayoutState == 1 && mStyle.isModern() && handleStripSwipeUp(event, playerView)) {
+        // Portrait strip (#62): a swipe up on the video goes full-screen in the phone-style
+        // (Modern / Tap to pause) players (Classic has the panel button); a swipe down in every
+        // style shrinks the video to the mini-player bar (or, with it off, the PIP window).
+        if (mLayoutState == 1 && handleStripSwipe(event, playerView)) {
             return true;
         }
 
@@ -937,10 +991,10 @@ public class MobilePlaybackFragment extends PlaybackFragment {
 
     /**
      * Watches touches on the 16:9 strip without consuming them (taps keep working); a clear
-     * upward swipe that started on the video enters full-screen (#62). Returns true only for the
-     * ACTION_UP that completes such a swipe.
+     * swipe that started on the video goes full-screen (up, #62) or to PIP (down). Returns true
+     * only for the ACTION_UP that completes such a swipe.
      */
-    private boolean handleStripSwipeUp(MotionEvent event, View playerView) {
+    private boolean handleStripSwipe(MotionEvent event, View playerView) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 mStripDownX = event.getX();
@@ -954,9 +1008,22 @@ public class MobilePlaybackFragment extends PlaybackFragment {
                 float dy = event.getY() - mStripDownY;
                 float dx = event.getX() - mStripDownX;
                 float minDy = 48 * getResources().getDisplayMetrics().density;
-                if (-dy > minDy && -dy > 2 * Math.abs(dx)
-                        && getActivity() instanceof MobilePlaybackActivity) {
+                int swipe = stripSwipeDirection(dx, dy, minDy);
+                if (swipe < 0 && mStyle.isModern() && getActivity() instanceof MobilePlaybackActivity) {
                     ((MobilePlaybackActivity) getActivity()).toggleFullscreen();
+                    return true;
+                }
+                // Down: to the mini-player bar (#96) like the YouTube app; with it off, the same path
+                // as the PIP button. Without PIP support a blocked engine would leave the sound
+                // playing behind a finished-looking player.
+                if (swipe > 0 && getActivity() instanceof MobilePlaybackActivity
+                        && ((MobilePlaybackActivity) getActivity()).minimiseBySwipe()) {
+                    return true;
+                }
+                if (swipe > 0 && Helpers.isPictureInPictureSupported(getActivity())) {
+                    showOverlay(false);
+                    blockEngine(true);
+                    finish();
                     return true;
                 }
                 return false;
@@ -1493,6 +1560,10 @@ public class MobilePlaybackFragment extends PlaybackFragment {
     private void initCutoutGuard(Activity activity) {
         ViewCompat.setOnApplyWindowInsetsListener(mRoot, (v, insets) -> {
             mCutoutBands = CutoutGuard.bands(activity, insets);
+            // Below API 30 the bar insets are stable (always "showing"), and the bars stay hidden there.
+            mBarInsets = VERSION.SDK_INT >= 30
+                    ? insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                    : androidx.core.graphics.Insets.NONE;
             v.post(this::applyCutoutPadding);
             return insets; // pass through untouched: the player's own views lay out as before
         });
@@ -1509,13 +1580,18 @@ public class MobilePlaybackFragment extends PlaybackFragment {
         if (mRoot == null || !isAdded()) return;
         boolean portrait = getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
         int top = 0;
-        if (portrait && mCutoutBands.top > 0) {
+        int bottom = 0;
+        int band = Math.max(mCutoutBands.top, mBarInsets.top);
+        if (portrait && band > 0) {
             int[] loc = new int[2];
             mRoot.getLocationInWindow(loc);
-            top = Math.max(0, mCutoutBands.top - loc[1]);
+            top = Math.max(0, band - loc[1]);
         }
-        if (mRoot.getPaddingTop() != top) {
-            mRoot.setPadding(mRoot.getPaddingLeft(), top, mRoot.getPaddingRight(), mRoot.getPaddingBottom());
+        if (portrait) {
+            bottom = mBarInsets.bottom;
+        }
+        if (mRoot.getPaddingTop() != top || mRoot.getPaddingBottom() != bottom) {
+            mRoot.setPadding(mRoot.getPaddingLeft(), top, mRoot.getPaddingRight(), bottom);
         }
         if (mModernChrome != null) {
             mModernChrome.setCutoutBands(mCutoutBands);
@@ -2317,6 +2393,12 @@ public class MobilePlaybackFragment extends PlaybackFragment {
             mLastCompact = compact;
             mLastStyle = mStyle;
         }
+    }
+
+    /** -1 = clearly up, 1 = clearly down, 0 = neither (too short or too sideways). */
+    static int stripSwipeDirection(float dx, float dy, float minDy) {
+        if (Math.abs(dy) <= minDy || Math.abs(dy) <= 2 * Math.abs(dx)) return 0;
+        return dy < 0 ? -1 : 1;
     }
 
     private boolean isInPipMode() {

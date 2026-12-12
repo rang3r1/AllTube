@@ -36,9 +36,12 @@ import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
+import com.liskovsoft.smartyoutubetv2.mobile.offline.MobileOfflineActivity;
+import com.liskovsoft.smartyoutubetv2.mobile.offline.OfflineSupport;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.errors.CategoryEmptyError;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresenter;
@@ -47,6 +50,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AccountSelec
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AccountSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
+import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.mobile.ui.about.MobileAboutActivity;
 import com.liskovsoft.smartyoutubetv2.mobile.ui.base.Motion;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -117,9 +121,6 @@ public class MobileBrowseFragment extends Fragment implements BrowseView, MediaS
             }
         });
 
-        view.findViewById(R.id.btn_search).setOnClickListener(v ->
-                SearchPresenter.instance(getContext()).startSearch(null));
-
         // Account switcher — mirrors SmartTube TV's title-bar orb (NavigateTitleView):
         // tap cycles to the next account, long-press opens account management.
         mAccountView = view.findViewById(R.id.btn_account);
@@ -131,6 +132,18 @@ public class MobileBrowseFragment extends Fragment implements BrowseView, MediaS
         });
         MediaServiceManager.instance().addAccountListener(this);
         updateAccountIcon();
+
+        View savedEntry = view.findViewById(R.id.drawer_saved);
+        if (OfflineSupport.isSupported()) {
+            savedEntry.setOnClickListener(v -> {
+                if (mDrawer != null) {
+                    mDrawer.closeDrawer(GravityCompat.START);
+                }
+                startActivity(new Intent(getContext(), MobileOfflineActivity.class));
+            });
+        } else {
+            savedEntry.setVisibility(View.GONE);
+        }
 
         view.findViewById(R.id.drawer_about).setOnClickListener(v -> {
             if (mDrawer != null) {
@@ -181,9 +194,9 @@ public class MobileBrowseFragment extends Fragment implements BrowseView, MediaS
         });
         bindNavTab(view, R.id.nav_subscriptions, MediaGroup.TYPE_SUBSCRIPTIONS);
         bindNavTab(view, R.id.nav_playlists, MediaGroup.TYPE_USER_PLAYLISTS);
-        view.findViewById(R.id.nav_you).setOnClickListener(v -> {
+        view.findViewById(R.id.nav_search).setOnClickListener(v -> {
             Motion.tap(v);
-            mDrawer.openDrawer(GravityCompat.START);
+            SearchPresenter.instance(getContext()).startSearch(null);
         });
     }
 
@@ -473,7 +486,12 @@ public class MobileBrowseFragment extends Fragment implements BrowseView, MediaS
         if (mEmptyContainer == null) {
             return;
         }
-        mEmptyMessage.setText(data != null ? data.getMessage() : "");
+        // CategoryEmptyError's message is a raw stack trace; say what's wrong when offline.
+        if (data instanceof CategoryEmptyError && Utils.isOffline(getContext())) {
+            mEmptyMessage.setText(R.string.mobile_net_offline);
+        } else {
+            mEmptyMessage.setText(data != null ? data.getMessage() : "");
+        }
         if (data != null && data.getActionText() != null) {
             mEmptyButton.setText(data.getActionText());
             mEmptyButton.setOnClickListener(v -> data.onAction());

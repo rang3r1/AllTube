@@ -14,6 +14,9 @@
           xmlns:tools="http://schemas.android.com/tools"
           package="com.liskovsoft.smartyoutubetv2.tv">
 
+    <!-- Network-return auto-resume (NetworkResumeHelper) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- Make the app installable on non-TV (phone/tablet) devices -->
     <uses-feature
         android:name="android.software.leanback"
@@ -31,6 +34,8 @@
         android:name="com.liskovsoft.smartyoutubetv2.mobile.ui.main.MobileApplication"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         tools:replace="android:name,android:icon,android:roundIcon">
 
         <!-- SplashActivity (launcher) is left as-is: it finishes itself right after
@@ -78,6 +83,10 @@
             tools:node="merge"
             tools:replace="android:screenOrientation,android:launchMode" />
 
+        <!-- Mini-player (#96): the player has its own task (singleTask + its own affinity) so it can
+             stay parked, still playing, behind the browse screens. Screens the player opens start
+             from the foreground activity (ViewManager hook, set in MobileApplication) so they stay
+             in the player's task; see docs/design/mini-player.md. -->
         <!-- Phone playback host. Extends the TV PlaybackActivity; screen orientation is
              chosen at runtime by video type — portrait for Shorts, landscape otherwise.
              screenOrientation="behind" makes it open in the caller's orientation (Home is
@@ -86,7 +95,7 @@
             android:name="com.liskovsoft.smartyoutubetv2.mobile.ui.playback.MobilePlaybackActivity"
             android:taskAffinity="${applicationId}.player"
             android:exported="false"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
             android:screenOrientation="behind"
             android:supportsPictureInPicture="true"
@@ -154,6 +163,20 @@
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
             android:screenOrientation="behind"
             android:theme="@style/Theme.SmarterTube.Mobile.TranslucentPanel" />
+
+        <!-- Offline library and its plain file player. -->
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.mobile.offline.MobileOfflineActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.SmarterTube.Mobile" />
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.mobile.offline.MobileOfflinePlayerActivity"
+            android:exported="false"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:theme="@style/Theme.SmarterTube.Mobile" />
 
         <!-- Native phone About screen (fork-attribution surface). -->
         <activity

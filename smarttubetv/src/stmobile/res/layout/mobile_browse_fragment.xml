@@ -43,17 +43,6 @@
                 android:textColor="@color/mobile_text_primary"
                 android:textSize="18sp" />
 
-            <ImageView
-                android:id="@+id/btn_search"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:padding="16dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_mobile_search"
-                android:tint="@color/mobile_text_primary"
-                android:contentDescription="@string/mobile_search_hint"
-                android:background="?android:attr/selectableItemBackground" />
-
             <!--
                 Account switcher. Mirrors SmartTube TV's title-bar account orb: shows the
                 signed-in account's circular avatar; tap cycles accounts, long-press opens
@@ -183,6 +172,19 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:background="@color/mobile_divider" />
+
+        <TextView
+            android:id="@+id/drawer_saved"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="14dp"
+            android:text="@string/mobile_offline_drawer_entry"
+            android:textColor="@color/mobile_text_primary"
+            android:textSize="15sp"
+            android:background="?android:attr/selectableItemBackground" />
 
         <TextView
             android:id="@+id/drawer_about"

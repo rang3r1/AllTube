@@ -53,6 +53,11 @@
     <!-- GitHub releases LIST endpoint (not /releases/latest, which hides prereleases/betas). -->
     <string name="mobile_about_url_releases_api" translatable="false">https://api.github.com/repos/rang3r1/AllTube/releases?per_page=30</string>
 
+    <!-- Settings search -->
+    <string name="mobile_settings_search_hint">Search settings</string>
+    <string name="mobile_settings_search_none">No settings match</string>
+    <string name="mobile_settings_search_clear">Clear search</string>
+
     <!-- Theme picker (light/dark) -->
     <string name="mobile_theme_title">Theme</string>
     <string name="mobile_theme_option_system">Follow system</string>
@@ -70,6 +75,10 @@
     <string name="mobile_player_collapse">Close player</string>
     <string name="mobile_player_captions">Captions</string>
     <string name="mobile_player_settings">Player settings</string>
+    <string name="mobile_player_audio_track">Audio track</string>
+    <string name="mobile_audio_original">original</string>
+    <string name="mobile_audio_dubbed">dubbed</string>
+    <string name="mobile_audio_dubbed_auto">auto-dubbed</string>
     <string name="mobile_app_settings">App settings</string>
     <string name="mobile_player_fullscreen">Full screen</string>
     <string name="mobile_player_exit_fullscreen">Exit full screen</string>
@@ -100,11 +109,17 @@
     <string name="mobile_nav_playlists">Playlists</string>
     <string name="mobile_nav_watch_later">Watch later</string>
     <string name="mobile_nav_you">You</string>
+    <string name="mobile_nav_search">Search</string>
     <string name="mobile_account">Account</string>
     <string name="mobile_my_channel">My channel</string>
     <string name="mobile_no_playlists">No playlists yet</string>
 
     <!-- Swipe gestures (#48) -->
+    <string name="mobile_mini_player_title">Mini-player</string>
+    <string name="mobile_mini_player_on">On: Back or a swipe down minimises the video to a bar while you browse</string>
+    <string name="mobile_mini_player_off">Off: Back closes the video</string>
+    <string name="mobile_mini_player_play_pause">Play or pause</string>
+    <string name="mobile_mini_player_close">Close the video</string>
     <string name="mobile_swipe_gestures_title">Swipe gestures</string>
     <string name="mobile_swipe_gestures_on">On: swipe up/down for volume (right) and brightness (left) in landscape</string>
     <string name="mobile_swipe_gestures_volume_only">Volume only: swipe up/down on the right in landscape; the left side is left alone</string>
@@ -159,4 +174,42 @@
     <!-- Channel page empty / error state -->
     <string name="mobile_channel_empty">No videos here, or the channel couldn\'t be loaded.</string>
     <string name="mobile_channel_retry">Try again</string>
+    <string name="mobile_net_offline">No internet connection</string>
+    <string name="mobile_net_waiting">Waiting for connection…</string>
+    <string name="mobile_net_reconnected">Reconnected</string>
+    <string name="mobile_net_gave_up">Couldn\'t resume. Tap play to retry.</string>
+
+
+    <!-- Offline saving (stmobile). -->
+    <string name="mobile_offline_drawer_entry">Saved videos</string>
+    <string name="mobile_offline_player_row">Save offline</string>
+    <string name="mobile_offline_title">Saved videos</string>
+    <string name="mobile_offline_back">Back</string>
+    <string name="mobile_offline_delete_all">Delete all</string>
+    <string name="mobile_offline_delete">Delete</string>
+    <string name="mobile_offline_delete_one">Delete \"%1$s\" from this device?</string>
+    <string name="mobile_offline_delete_all_confirm">Delete all saved videos from this device? This cannot be undone.</string>
+    <string name="mobile_offline_wifi_only">Download over Wi-Fi only</string>
+    <string name="mobile_offline_empty">Nothing saved yet. Open a video, tap the settings gear, then Save offline.</string>
+    <string name="mobile_offline_usage">%1$s used, %2$s free</string>
+    <string name="mobile_offline_status_saving">Saving %1$d%% (%2$s of %3$s). Tap to pause.</string>
+    <string name="mobile_offline_status_paused">Paused (%1$s saved). Tap to resume.</string>
+    <string name="mobile_offline_status_failed">Could not save: %1$s Tap to retry.</string>
+    <string name="mobile_offline_status_waiting">Waiting for connection. Tap to pause.</string>
+    <string name="mobile_offline_channel">Saved videos</string>
+    <string name="mobile_offline_saving">Saving video</string>
+    <string name="mobile_offline_saved">Saved for offline</string>
+    <string name="mobile_offline_cancel">Cancel</string>
+    <string name="mobile_offline_already">Already saved.</string>
+    <string name="mobile_offline_started">Saving started. Find it under Saved videos in the menu.</string>
+    <string name="mobile_offline_started_wifi">Saving will run on Wi-Fi. Find it under Saved videos in the menu.</string>
+    <string name="mobile_offline_cant_live">Live streams can\'t be saved.</string>
+    <string name="mobile_offline_cant_generic">This video can\'t be saved right now.</string>
+    <string name="mobile_offline_no_space">Not enough free space.</string>
+    <string name="mobile_offline_damaged">This saved video is damaged. Delete it from Saved videos and save it again.</string>
+    <string name="mobile_offline_quality_title">Save to watch later</string>
+    <string name="mobile_offline_audio_only">Audio only</string>
+    <string name="mobile_offline_notice_title">Save for offline viewing</string>
+    <string name="mobile_offline_notice_message">Saved videos are kept on this device for your own offline use, in the quality you choose. They are stored in the app\'s private storage, can\'t be shared from here, and are removed if you uninstall the app. Please respect creators: only save what you would be fine to watch normally. Some videos can\'t be saved.</string>
+    <string name="mobile_offline_notice_save">Save</string>
 </resources>

@@ -24,10 +24,17 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.mobile.offline.OfflineDownloads;
+import com.liskovsoft.smartyoutubetv2.mobile.offline.OfflineSupport;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerUI;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.SeekBarSegment;
+import android.text.TextUtils;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.mobile.ui.base.Motion;
+import com.liskovsoft.smartyoutubetv2.mobile.ui.base.SheetDrag;
+import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.SubtitleTrack;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.other.VideoPlayerGlue;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.previewtimebar.StoryboardManager;
@@ -142,6 +149,7 @@ final class ModernPlayerChrome {
         mSheetCard = mSheet.findViewById(R.id.modern_sheet_card);
         mSheetTitle = mSheet.findViewById(R.id.modern_sheet_title);
         mSheetList = mSheet.findViewById(R.id.modern_sheet_list);
+        SheetDrag.attach(mSheetCard, this::closeSheet, mSheet.findViewById(R.id.modern_sheet_handle), mSheetTitle);
         mSheetList.setLayoutManager(new LinearLayoutManager(activity));
 
         mRoot.findViewById(R.id.modern_collapse).setOnClickListener(v -> mActivity.onBackPressed());
@@ -440,6 +448,9 @@ final class ModernPlayerChrome {
         Action subtitles = new Action(R.id.lb_control_closed_captioning, mActivity.getString(R.string.subtitle_category_title));
         subtitles.setIcon(mCc.getDrawable());
         actions.add(subtitles);
+        if (audioTrackChoices().size() > 1) { // dubbed / multi-language audio only
+            actions.add(new Action(R.id.action_mobile_audio_track, mActivity.getString(R.string.mobile_player_audio_track)));
+        }
         List<Action> more = new ArrayList<>();
         for (Action action : rowActions()) {
             // AFR is a TV feature; the video actions have the landscape "..." button (portrait: the panel).
@@ -455,6 +466,11 @@ final class ModernPlayerChrome {
             actions.add(moreRow);
             mMoreActions = more;
         }
+        if (OfflineSupport.isSupported() && canSaveOffline()) {
+            Action saveOffline = new Action(R.id.action_mobile_save_offline, mActivity.getString(R.string.mobile_offline_player_row));
+            saveOffline.setIcon(ContextCompat.getDrawable(mActivity, R.drawable.ic_modern_save));
+            actions.add(saveOffline);
+        }
         // The app's Settings screen, opened over the player so Back returns to this video.
         Action appSettings = new Action(R.id.action_mobile_app_settings, mActivity.getString(R.string.mobile_app_settings));
         appSettings.setIcon(ContextCompat.getDrawable(mActivity, R.drawable.ic_modern_settings));
@@ -462,6 +478,116 @@ final class ModernPlayerChrome {
         mSheetTitle.setText(R.string.mobile_player_settings);
         mSheetList.setAdapter(new ActionAdapter(actions));
         showSheet(Math.min(actions.size() * dp(SHEET_ROW_HEIGHT_DP), maxSheetListHeight()));
+    }
+
+    /** Offline saving needs a regular (not live) video with an id. */
+    private boolean canSaveOffline() {
+        PlaybackView player = PlaybackPresenter.instance(mActivity).getPlayer();
+        Video video = player != null ? player.getVideo() : null;
+        return video != null && video.videoId != null && !video.isLive;
+    }
+
+    private void saveCurrentOffline() {
+        PlaybackView player = PlaybackPresenter.instance(mActivity).getPlayer();
+        Video video = player != null ? player.getVideo() : null;
+        if (video != null) {
+            OfflineDownloads.saveWithNotice(mActivity, video.videoId, video.title, video.author);
+        }
+    }
+
+    /** One entry per audio language of the current video (best-sorted track of each), selected one flagged. */
+    private List<FormatItem> audioTrackChoices() {
+        List<FormatItem> result = new ArrayList<>();
+        PlaybackView player = PlaybackPresenter.instance(mActivity).getPlayer();
+        List<FormatItem> formats = player != null && player.isEngineInitialized() ? player.getAudioFormats() : null;
+        if (formats == null) {
+            return result;
+        }
+        List<String> seen = new ArrayList<>();
+        for (FormatItem format : formats) {
+            if (format == null || format.getFormatId() == null) { // skips the fake "disabled" entry
+                continue;
+            }
+            String key = SubtitleTrack.trim(format.getLanguage());
+            key = key == null ? "" : key;
+            if (!seen.contains(key)) {
+                seen.add(key);
+                result.add(format);
+            }
+        }
+        return result;
+    }
+
+    private void openAudioTrackSheet() {
+        PlaybackView player = PlaybackPresenter.instance(mActivity).getPlayer();
+        FormatItem current = player != null ? player.getAudioFormat() : null;
+        String currentKey = current != null && current.getLanguage() != null ? SubtitleTrack.trim(current.getLanguage()) : "";
+        List<Action> rows = new ArrayList<>();
+        rows.add(new Action(R.id.action_mobile_back, mActivity.getString(R.string.mobile_player_back_to_settings)));
+        for (FormatItem format : audioTrackChoices()) {
+            String language = SubtitleTrack.trim(format.getLanguage());
+            String name = TextUtils.isEmpty(language) ? mActivity.getString(R.string.original_lang)
+                    : audioLabel(language, java.util.Locale.getDefault(),
+                    mActivity.getString(R.string.mobile_audio_original),
+                    mActivity.getString(R.string.mobile_audio_dubbed),
+                    mActivity.getString(R.string.mobile_audio_dubbed_auto));
+            boolean selected = (language == null ? "" : language).equals(currentKey);
+            rows.add(new AudioTrackAction(format, selected ? "✓  " + name : name));
+        }
+        mSheetTitle.setText(R.string.mobile_player_audio_track);
+        mSheetList.setAdapter(new ActionAdapter(rows));
+        showSheet(Math.min(rows.size() * dp(SHEET_ROW_HEIGHT_DP), maxSheetListHeight()));
+    }
+
+    /**
+     * "de-de (dubbed-auto)" becomes "Deutsch (automatisch synchronisiert)": the language name in the
+     * phone's language, the YouTube track kind translated. Unknown parts stay as they are.
+     */
+    static String audioLabel(String raw, java.util.Locale display, String original, String dubbed, String dubbedAuto) {
+        String code = raw.trim();
+        String kind = null;
+        int paren = code.indexOf(" (");
+        if (paren > 0 && code.endsWith(")")) {
+            kind = code.substring(paren + 2, code.length() - 1);
+            code = code.substring(0, paren);
+        }
+        String language = new java.util.Locale(code.split("[-_]")[0]).getDisplayLanguage(display);
+        if (language.isEmpty() || language.equalsIgnoreCase(code.split("[-_]")[0])) {
+            language = code;
+        } else {
+            language = language.substring(0, 1).toUpperCase(display) + language.substring(1);
+        }
+        if (kind == null) {
+            return language;
+        }
+        switch (kind) {
+            case "original": kind = original; break;
+            case "dubbed": kind = dubbed; break;
+            case "dubbed-auto": kind = dubbedAuto; break;
+            default: break;
+        }
+        return language + " (" + kind + ")";
+    }
+
+    /** Applies for this video only; the persisted audio preference (Video settings) is left alone. */
+    private void applyAudioTrack(FormatItem format) {
+        PlaybackView player = PlaybackPresenter.instance(mActivity).getPlayer();
+        if (player == null) {
+            return;
+        }
+        player.setFormat(format);
+        if (!player.containsMedia()) {
+            player.reloadPlayback();
+        }
+    }
+
+    private static final class AudioTrackAction extends Action {
+        final FormatItem format;
+
+        AudioTrackAction(FormatItem format, String label) {
+            super(R.id.action_mobile_audio_track_item, label);
+            this.format = format;
+        }
     }
 
     /** The landscape "..." button: things to do with this video, as opposed to the gear's player settings. */
@@ -686,11 +812,24 @@ final class ModernPlayerChrome {
                     openMoreSheet(); // swap the list in place
                     return;
                 }
+                if (action.getId() == R.id.action_mobile_audio_track) {
+                    openAudioTrackSheet();
+                    return;
+                }
+                if (action instanceof AudioTrackAction) {
+                    closeSheet();
+                    applyAudioTrack(((AudioTrackAction) action).format);
+                    return;
+                }
                 closeSheet();
                 if (action.getId() == R.id.lb_control_closed_captioning) {
                     // Subtitle language picker, not the on/off toggle.
                     PlaybackPresenter.instance(mActivity).onButtonLongClicked(R.id.lb_control_closed_captioning,
                             isOn(R.id.lb_control_closed_captioning) ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
+                    return;
+                }
+                if (action.getId() == R.id.action_mobile_save_offline) {
+                    saveCurrentOffline();
                     return;
                 }
                 if (action.getId() == R.id.action_mobile_app_settings) {

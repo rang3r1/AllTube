@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home bottom navigation (YouTube-style). "You" opens the drawer with every other section. -->
+<!-- Home bottom navigation (YouTube-style). Search sits here, in thumb reach; the drawer with every
+     other section opens from the toolbar's menu button or a swipe right. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mobile_bottom_nav"
     android:layout_width="match_parent"
@@ -76,7 +77,7 @@
     </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/nav_you"
+        android:id="@+id/nav_search"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
@@ -85,10 +86,10 @@
         android:background="?android:attr/selectableItemBackground">
         <ImageView android:layout_width="56dp" android:layout_height="30dp"
             android:paddingTop="3dp" android:paddingBottom="3dp"
-            android:src="@drawable/ic_shorts_nav_you" android:importantForAccessibility="no"
+            android:src="@drawable/ic_mobile_search" android:importantForAccessibility="no"
             android:tint="@color/mobile_text_secondary" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:paddingTop="2dp" android:textSize="12sp" android:singleLine="true"
-            android:text="@string/mobile_nav_you" android:textColor="@color/mobile_text_secondary" />
+            android:text="@string/mobile_nav_search" android:textColor="@color/mobile_text_secondary" />
     </LinearLayout>
 </LinearLayout>

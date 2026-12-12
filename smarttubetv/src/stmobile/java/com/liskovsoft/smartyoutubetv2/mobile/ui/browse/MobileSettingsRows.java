@@ -62,6 +62,10 @@ final class MobileSettingsRows {
                     () -> showSwipeGesturesToggle(context),
                     R.drawable.settings_swipe_gestures));
             items.add(new SettingsItem(
+                    context.getString(R.string.mobile_mini_player_title),
+                    () -> showMiniPlayerToggle(context),
+                    R.drawable.settings_player_style));
+            items.add(new SettingsItem(
                     context.getString(R.string.mobile_notifications_title),
                     () -> showNotificationsToggle(context),
                     R.drawable.settings_notifications));
@@ -80,8 +84,11 @@ final class MobileSettingsRows {
             String aboutTitle = context != null ? context.getString(R.string.settings_about) : null;
             // Auto Frame Rate switches a TV's display mode; a phone has no use for it.
             String afrTitle = context != null ? context.getString(R.string.auto_frame_rate) : null;
+            // Remote control links this device as a cast target for a phone's YouTube app: a TV job.
+            String remoteTitle = context != null ? context.getString(R.string.settings_remote_control) : null;
             for (SettingsItem item : upstreamItems) {
-                if (item.title != null && (item.title.equals(aboutTitle) || item.title.equals(afrTitle))) {
+                if (item.title != null && (item.title.equals(aboutTitle) || item.title.equals(afrTitle)
+                        || item.title.equals(remoteTitle))) {
                     continue;
                 }
                 items.add(item);
@@ -156,6 +163,22 @@ final class MobileSettingsRows {
                     if (which != 2) {
                         MobilePlayerStylePrefs.setBrightnessSwipeEnabled(context, which == 0);
                     }
+                    dialog.dismiss();
+                })
+                .show();
+    }
+
+    /** Phone-only "Mini-player" on/off (#96); the player reads it when Back is pressed. */
+    private static void showMiniPlayerToggle(Activity context) {
+        String[] labels = {
+                context.getString(R.string.mobile_mini_player_on),
+                context.getString(R.string.mobile_mini_player_off),
+        };
+        int checked = MobilePlayerStylePrefs.isMiniPlayerEnabled(context) ? 0 : 1;
+        new AlertDialog.Builder(context)
+                .setTitle(R.string.mobile_mini_player_title)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    MobilePlayerStylePrefs.setMiniPlayerEnabled(context, which == 0);
                     dialog.dismiss();
                 })
                 .show();

@@ -27,6 +27,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.AppDialogView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
+import com.liskovsoft.smartyoutubetv2.mobile.ui.base.SheetDrag;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
 import java.util.ArrayDeque;
@@ -163,6 +164,7 @@ public class MobileAppDialogFragment extends Fragment implements AppDialogView {
     @Override
     public void show(List<OptionCategory> categories, CharSequence title, boolean isExpandable,
                      boolean isTransparent, boolean isOverlay, int id) {
+        categories = TvOnlySettings.strip(getContext(), categories);
         boolean isComments = categories != null && categories.size() == 1
                 && categories.get(0).type == OptionCategory.TYPE_COMMENTS;
         if (!isComments) {
@@ -207,6 +209,17 @@ public class MobileAppDialogFragment extends Fragment implements AppDialogView {
 
         if (mAdapter != null) {
             mAdapter.setCategories(categories, isExpandable);
+            // Arrived from a Settings-search result: bring the matching row (already expanded) into view.
+            final int jumpTo = mAdapter.takeScrollPosition();
+            if (jumpTo >= 0 && mList != null) {
+                mList.post(() -> {
+                    RecyclerView.LayoutManager lm = mList.getLayoutManager();
+                    if (lm instanceof LinearLayoutManager) {
+                        ((LinearLayoutManager) lm).scrollToPositionWithOffset(jumpTo,
+                                (int) (72 * mList.getResources().getDisplayMetrics().density));
+                    }
+                });
+            }
             // A focused sub-dialog (one expandable category) that renders to just a handful of
             // rows — e.g. the Video speed slider opened from the player — reads better as a bottom
             // card at thumb height than as a sparse full screen. Multi-category settings screens
@@ -254,6 +267,7 @@ public class MobileAppDialogFragment extends Fragment implements AppDialogView {
 
             mRootFrame.setBackgroundResource(R.color.mobile_scrim);
             mRootFrame.setOnClickListener(v -> dismissSheet());
+            SheetDrag.attach(mContent, this::dismissSheet, mHandle, mHeader);
         } else {
             contentLp.height = ViewGroup.LayoutParams.MATCH_PARENT;
             contentLp.gravity = Gravity.TOP;
@@ -271,6 +285,7 @@ public class MobileAppDialogFragment extends Fragment implements AppDialogView {
             mRootFrame.setBackground(null);
             mRootFrame.setOnClickListener(null);
             mRootFrame.setClickable(false);
+            SheetDrag.detach(mHandle, mHeader);
         }
 
         mContent.setLayoutParams(contentLp);

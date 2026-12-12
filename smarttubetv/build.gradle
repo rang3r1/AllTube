@@ -61,8 +61,8 @@ android {
         applicationId "app.smarttube"
         minSdkVersion project.properties.minSdkVersion
         targetSdkVersion project.properties.targetSdkVersion
-        versionCode 2470
-        versionName "32.80"
+        versionCode 2483
+        versionName "32.93"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
 
@@ -285,9 +285,11 @@ android {
             // 23743 = v0.9.10-beta.1+st32.68 (landscape crop with an app language set #82, media notification #84, PiP lock/unlock
             //         #69, Android 7-10 nav-bar strip #47; share from current time #83, smooth pinch zoom #85; upstream 32.68).
             // AllTube: the release workflow passes both (-PalltubeVersionCode/-PalltubeVersionName),
-            // so no version-bump commit is needed; local builds use the fallback.
-            versionCode((project.findProperty('alltubeVersionCode') ?: '23743') as int)
-            versionName(project.findProperty('alltubeVersionName') ?: "v0.9.10-beta.1+st32.68")
+            // so no version-bump commit is needed. Local builds sit above every release (24000 + run
+            // number): no update banner while testing, no forced downgrade on install. The upstream
+            // base comes from defaultConfig, as in the release workflow.
+            versionCode((project.findProperty('alltubeVersionCode') ?: '24999') as int)
+            versionName(project.findProperty('alltubeVersionName') ?: "v1.999.0-alpha.1+st${android.defaultConfig.versionName}")
         }
     }
 }

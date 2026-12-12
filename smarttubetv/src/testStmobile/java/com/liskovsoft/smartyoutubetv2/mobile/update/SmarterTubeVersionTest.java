@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.mobile.update;
 
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -196,5 +197,14 @@ public class SmarterTubeVersionTest {
 
     private static boolean visible(String tag, Channel userChannel) {
         return SmarterTubeVersion.parse(tag).isVisibleTo(userChannel);
+    }
+
+    /** Local builds (build.gradle fallback) must parse and sit above every AllTube release. */
+    @Test
+    public void localBuildIsNewerThanReleases() {
+        SmarterTubeVersion local = SmarterTubeVersion.parse("v1.999.0-alpha.1+st32.93");
+        assertNotNull(local);
+        assertTrue(local.compareTo(SmarterTubeVersion.parse("v1.10.0+st32.80")) > 0);
+        assertTrue(local.compareTo(SmarterTubeVersion.parse("v1.500.0+st33.10")) > 0);
     }
 }
