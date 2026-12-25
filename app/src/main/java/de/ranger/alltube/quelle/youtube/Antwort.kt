@@ -1,0 +1,18 @@
+package de.ranger.alltube.quelle.youtube
+
+/** Ein Format eines Videos; [url] fehlt, wenn YouTube es nur über SABR ausliefert. */
+data class Formatangabe(
+    val itag: Int, val mime: String, val url: String?, val bitrate: Int, val breite: Int, val hoehe: Int, val fps: Int,
+    val lmt: Long, val xtags: String?, val tonspurId: String?, val sprache: String?, val drc: Boolean,
+) {
+    val ton get() = mime.startsWith("audio/")
+    /** Synchronisierte Fassungen; das Original trägt dieses Merkmal nicht. */
+    val synchronisiert get() = xtags?.let { "acont=dubbed" in it || "acont=secondary" in it } == true
+}
+
+/** Was YouTube einem Client zu einem Video antwortet. */
+data class Antwort(
+    val client: String, val status: String?, val spielbar: Boolean, val dauerMs: Long, val live: Boolean,
+    val formate: List<Formatangabe>, val hlsUrl: String?, val sabrUrl: String?, val sabrKonfig: String?, val poToken: String?,
+    val clientName: String, val clientVersion: String, val userAgent: String,
+)

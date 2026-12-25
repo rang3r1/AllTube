@@ -1,0 +1,14 @@
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositories { google(); mavenCentral(); maven { url 'https://jitpack.io' } }
+}
+rootProject.name = 'AllTube'
+include ':app'
+
+// MediaServiceCore + SharedModules als Submodule (siehe ADR-0001)
+gradle.ext.sharedModulesRoot = new File(settingsDir, 'SharedModules')
+apply from: new File(gradle.ext.sharedModulesRoot, 'core_settings.gradle')
+gradle.ext.mediaServiceCoreRoot = new File(settingsDir, 'MediaServiceCore')
+apply from: new File(gradle.ext.mediaServiceCoreRoot, 'core_settings.gradle')

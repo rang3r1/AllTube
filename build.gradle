@@ -1,0 +1,36 @@
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.kotlin.android) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
+}
+
+// Anpassungen für die unveränderten Submodule (AGP-7-Build-Skripte unter AGP 8)
+subprojects {
+    def sub = it
+    plugins.withId('com.android.library') {
+        def android = sub.extensions.getByName('android')
+        if (android.namespace == null) {
+            def manifest = sub.file('src/main/AndroidManifest.xml')
+            def m = manifest.exists() ? (manifest.text =~ /package="([^"]+)"/) : null
+            if (m) android.namespace = m[0][1]
+        }
+        android.lint.abortOnError = false
+        android.buildFeatures.buildConfig = true
+        // BuildConfig.DEBUG der Submodule schaltet HTTP-Body-Logging inkl. Player-JS ein; das bremst stark
+        android.buildTypes.debug.debuggable = false
+    }
+    if (sub.name != 'app') {
+        // Submodule kompilieren Java mit 1.8; Kotlin muss dazu passen
+        sub.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+            compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8)
+        }
+    }
+    configurations.configureEach {
+        // youtubeapi verlangt eine ungültige Coroutines-Version (kotlinVersion statt kotlinxVersion)
+        resolutionStrategy.force "org.jetbrains.kotlinx:kotlinx-coroutines-android:${libs.versions.coroutines.get()}"
+        // SharedModules ist auf die OkHttp-3-API geschrieben; okhttp-brotli zieht sonst OkHttp 4
+        resolutionStrategy.force 'com.squareup.okhttp3:okhttp:3.12.13'
+    }
+}
