@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start">Start</string>
+    <string name="suche">Suche</string>
+    <string name="offline">Offline</string>
+    <string name="musik">Musik</string>
+    <string name="live">Live</string>
+    <string name="gaming">Gaming</string>
+    <string name="nachrichten">News</string>
+    <string name="konto">Konto</string>
+    <string name="hilfe">Hilfe</string>
+    <string name="diagnose">Diagnose</string>
+    <string name="mehr">Mehr</string>
+    <string name="fuer_dich">Für dich</string>
+
+    <string name="hilfe_start">Zeigt Videos aus den Bereichen oben. „Für dich“ erscheint, sobald du dich unter Mehr, Konto angemeldet hast. Ohne Internet stehen hier deine gespeicherten Videos.</string>
+    <string name="hilfe_suche">Suchwort eingeben und bestätigen. Ein Tipp auf einen Treffer spielt ihn ab, die drei Punkte öffnen weitere Aktionen.</string>
+    <string name="hilfe_offline">Speichert Videos auf dem Handy. „Offline“ unter dem Video lädt sofort in der zuletzt gewählten Qualität. Halte den Knopf gedrückt, um Qualität oder nur Ton zu wählen. Gespeichertes trägt einen Haken und spielt immer vom Handy, auch mit Internet.</string>
+    <string name="hilfe_musik">Aktuelle Musikvideos von YouTube.</string>
+    <string name="hilfe_live">Laufende Livestreams. Sie lassen sich nicht offline speichern.</string>
+    <string name="hilfe_gaming">Aktuelle Gaming-Videos von YouTube.</string>
+    <string name="hilfe_nachrichten">Aktuelle Nachrichten von YouTube.</string>
+    <string name="hilfe_konto">Mit Konto bekommst du Empfehlungen und Videos mit Altersgrenze. YouTube verlangt ohne Konto außerdem öfter eine Bot-Prüfung, dann starten Videos nicht.</string>
+    <string name="hilfe_hilfe">Erklärt jede Seite der App.</string>
+    <string name="hilfe_diagnose">Listet die letzten Wiedergabeversuche mit ihrem Ergebnis. „Kopieren“ legt sie in die Zwischenablage, ohne Adressen und Zugangsdaten.</string>
+    <string name="hilfe_leiste_titel">Menü anpassen</string>
+    <string name="hilfe_leiste">Halte die Leiste unten gedrückt oder tippe unter „Mehr“ auf „Menü anpassen“. Fünf Plätze sind frei belegbar, alles andere steht unter „Mehr“.</string>
+
+    <string name="menue_anpassen">Menü anpassen</string>
+    <string name="platz_tippen">Platz antippen, dann die Seite wählen.</string>
+    <string name="zuruecksetzen">Zurücksetzen</string>
+
+    <string name="schliessen">Schließen</string>
+    <string name="aktionen">Aktionen zu %s</string>
+    <string name="teilen">Teilen</string>
+    <string name="erneut">Erneut versuchen</string>
+    <string name="leeren">Eingabe löschen</string>
+    <string name="suchen_nach">Auf YouTube suchen</string>
+    <string name="suche_leer">Gib oben ein, was du sehen möchtest.</string>
+    <string name="keine_treffer">Keine Treffer. Versuche ein anderes Suchwort.</string>
+    <string name="liste_fehler">YouTube antwortet nicht. Prüfe deine Internetverbindung.</string>
+    <string name="liste_leer">YouTube liefert hier gerade nichts.</string>
+
+    <string name="fehler_netz">Keine Verbindung zu YouTube. Prüfe dein Internet.</string>
+    <string name="fehler_bot">YouTube verlangt eine Bot-Prüfung. Mit Anmeldung läuft das Video meistens.</string>
+    <string name="fehler_alter">Dieses Video hat eine Altersgrenze. Melde dich an, um es zu sehen.</string>
+    <string name="fehler_video">Dieses Video lässt sich nicht abspielen.</string>
+    <string name="anmelden">Anmelden</string>
+
+    <string name="abos">%s Abos</string>
+    <string name="mag_ich">%s Mag ich</string>
+    <string name="beschreibung">Beschreibung</string>
+    <string name="kapitel">Kapitel</string>
+    <string name="als_naechstes">Als Nächstes</string>
+    <string name="vom_handy">Spielt vom Handy</string>
+
+    <string name="offline_speichern">Offline speichern</string>
+    <string name="offline_verwalten">Offline-Fassung verwalten</string>
+    <string name="offline_gespeichert">Offline gespeichert</string>
+    <string name="offline_wartet">Wartet</string>
+    <string name="prozent">%d %%</string>
+    <string name="stufe_1080">1080p</string>
+    <string name="stufe_720">720p</string>
+    <string name="stufe_480">480p</string>
+    <string name="stufe_ton">Nur Ton</string>
+    <string name="groessen_laden">Größen werden geladen</string>
+    <string name="offline_nicht_moeglich">YouTube gibt dieses Video gerade nicht zum Speichern frei.</string>
+    <string name="offline_loeschen">Vom Handy löschen</string>
+    <string name="laden_abbrechen">Laden abbrechen</string>
+    <string name="andere_qualitaet">Andere Qualität</string>
+    <string name="offline_leer">Noch nichts gespeichert. Tippe unter einem Video auf „Offline“, dann läuft es auch ohne Internet.</string>
+    <string name="belegt">%1$s belegt, %2$s frei</string>
+    <string name="kein_netz">Kein Internet. Das hier läuft trotzdem:</string>
+    <string name="kein_netz_leer">Kein Internet und noch nichts gespeichert.</string>
+    <string name="ladefehler_netz">Verbindung abgebrochen</string>
+    <string name="ladefehler_platz">Zu wenig Speicherplatz</string>
+    <string name="ladefehler_gesperrt">Von YouTube nicht freigegeben</string>
+    <string name="kanal_offline">Offline speichern</string>
+    <string name="meldung_laedt">Wird gespeichert</string>
+
+    <string name="konto_an">Du bist angemeldet.</string>
+    <string name="konto_aus">Du bist nicht angemeldet.</string>
+    <string name="konto_schritt">Öffne die Adresse, gib den Code ein und wähle dein Konto. Google zeigt dabei YouTube auf dem Fernseher an.</string>
+    <string name="code_kopieren">Code kopieren und Seite öffnen</string>
+    <string name="konto_fehler">Die Anmeldung hat nicht geklappt. Versuche es noch einmal.</string>
+    <string name="kopieren">Kopieren</string>
+    <string name="diagnose_leer">Noch keine Wiedergabe seit dem Start der App.</string>
+</resources>

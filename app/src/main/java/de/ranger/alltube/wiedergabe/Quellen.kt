@@ -1,19 +1,27 @@
-package de.ranger.alltube.nachweis
+package de.ranger.alltube.wiedergabe
 
+import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.dash.manifest.DashManifestParser
+import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.BandwidthMeter
 import com.newtube.sabr.SabrMediaSource
 import com.newtube.sabr.SabrStreamInfo
 import de.ranger.alltube.quelle.youtube.Antwort
 import de.ranger.alltube.quelle.youtube.Formatangabe
+import java.io.File
 
 /** Bestes Bild bis [maxHoehe]: Höhe vor Codec (VP9 vor AVC, AV1 zuletzt, weil viele Geräte es nur in Software können). */
 fun List<Formatangabe>.bestesBild(maxHoehe: Int): Formatangabe? = filter { it.mime.startsWith("video/") && it.hoehe in 1..maxHoehe }
@@ -68,4 +76,22 @@ private fun Formatangabe.alsMedia3(): Format {
     return Format.Builder().setId(itag.toString()).setContainerMimeType(mime.substringBefore(';'))
         .setSampleMimeType(MimeTypes.getMediaMimeType(codecs)).setCodecs(codecs).setAverageBitrate(bitrate).setLanguage(sprache)
         .apply { if (!ton) setWidth(breite).setHeight(hoehe).setFrameRate(fps.toFloat()) }.build()
+}
+
+/** Gespeicherte Dateien; [bild] fehlt bei nur Ton. */
+@OptIn(UnstableApi::class)
+fun lokal(context: Context, bild: File?, ton: File): MediaSource {
+    val f = ProgressiveMediaSource.Factory(DefaultDataSource.Factory(context))
+    val quellen = listOfNotNull(bild, ton).map { f.createMediaSource(MediaItem.fromUri(Uri.fromFile(it))) }
+    return quellen.singleOrNull() ?: MergingMediaSource(*quellen.toTypedArray())
+}
+
+@OptIn(UnstableApi::class)
+fun Fund.quelle(maxHoehe: Int, bandbreite: BandwidthMeter): MediaSource? {
+    val http = DefaultHttpDataSource.Factory().setUserAgent(antwort.userAgent)
+    return when {
+        antwort.live -> antwort.hlsUrl?.let { HlsMediaSource.Factory(http).createMediaSource(MediaItem.fromUri(it)) }
+        weg.sabr -> sabr(antwort, maxHoehe, http, bandbreite)
+        else -> direkt(antwort, maxHoehe, http)
+    }
 }

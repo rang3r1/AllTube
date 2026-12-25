@@ -133,7 +133,8 @@ von Hand, wenn ein Live-Test rot wird oder ein Fehler auftritt. LibreTubes Umset
 
 ## 5. Oberfläche
 
-YouTube gibt Aufbau, Dichte und Gesten vor; Name, Symbol und Akzentfarbe sind eigen. Compose mit Material 3, Deutsch und Englisch,
+YouTube gibt Aufbau, Dichte und Gesten vor; Name, Symbol und Akzentfarbe (Petrol) sind eigen. Compose mit Material 3 Expressive
+(Bewegung, Formen, Ladeanzeigen); Farben nach Hintergrundbild kommen später als Einstellung. Deutsch und Englisch,
 hell, dunkel oder nach System, Tablet zweispaltig. Runde Chips und Knöpfe sind hier erlaubt, weil YouTube sie so zeigt; Tippflächen
 bleiben ≥ 48 dp, Symbole beschriftet.
 
@@ -180,6 +181,17 @@ Tipp auf die Infozeile öffnet das Beschreibungsblatt:
 
 Fehlt eine Angabe, fehlt ihre Zeile; es steht nie „0“ oder „unbekannt“. In Listen zeigt langes Tippen dieselben Angaben als Vorschau, ohne
 das Video zu starten.
+
+**Offline steckt dort, wo man das Video gerade hat**, nicht nur auf einer eigenen Seite:
+
+- **Unter dem Video** steht „Offline“ direkt nach den Bewertungen, damit der Knopf ohne Schieben sichtbar ist. Ein Tipp lädt sofort in der gemerkten Qualität.
+  Der Knopf ist zugleich die Anzeige: Offline → Ring mit Prozent → „Offline“ mit Haken. Ein Tipp beim Laden oder danach öffnet das Blatt.
+- **Blatt „Offline speichern“** (auch per langem Tippen): 1080p, 720p, 480p oder nur Ton, jeweils mit Größe in MB; die Wahl wird gemerkt. Ist das Video schon da: Größe,
+  andere Qualität, löschen.
+- **⋮ an jeder Karte** hat denselben Eintrag, ein Haken am Vorschaubild zeigt Gespeichertes in Start, Suche und Vorschlägen.
+- **Abspielen nimmt immer zuerst die gespeicherte Datei**, auch mit Netz.
+- **Ohne Netz** zeigt Start statt eines Fehlers die gespeicherten Videos.
+- **Seite „Offline“** ist ein wählbarer Menüpunkt, in der ersten Version ab Werk in der Leiste: Laufendes oben, Belegung, Löschen.
 
 ### 5.3 Suche und Filter
 
@@ -320,6 +332,10 @@ andersartigen Weg laufen. **Sonst** SmartTubes ExoPlayer-Module hinter `Spieler`
 - **1.6** ← 1.3 Diagnose: letzte Wiedergabeversuche, kopierbar.
 - **1.7** ← 1.3 Submodul-Workflow mit PR und Live-Tests.
 - **1.8** ← 1.4 Leiste mit fünf wählbaren Punkten und „Mehr“, Baustein „Reihe anpassen“.
+- **1.9** ← 1.3 Offline: Video oder nur Ton speichern, fortsetzen, ohne Netz abspielen.
+- **1.10** ← 1.9 Offline in Knopfreihe, Kartenmenü, Vorschaubild, Startseite ohne Netz und eigener Seite.
+
+Vorgezogen auf Wunsch vom 25.12.2026. Seiten, die ein Konto brauchen, erscheinen im Menü erst mit M5; bis dahin steht ab Werk Start, Suche, Offline, Musik, Live.
 
 ### M2 Suche und Filter
 - **2.1** Filterblatt und Chips mit eigenem Filterwert · **2.2** ← 2.1 Mehrere Merkmale, Sortierung, Live-Test je Filter · **2.3** Vorschläge,
@@ -346,10 +362,9 @@ andersartigen Weg laufen. **Sonst** SmartTubes ExoPlayer-Module hinter `Spieler`
 - **6.1** Kanalseite mit Tabs und Sortierung · **6.2** ← 6.1 Suche im Kanal · **6.3** ← 6.1 Kanäle und Playlists anheften · **6.4** Menü an Karten, „Kein Interesse“ ·
   **6.5** Teilen und YouTube-Links öffnen · **6.6** DeArrow · **6.7** ← 5.3 Meldung bei neuen Uploads.
 
-### M7 Offline
-- **7.1** Video speichern und ohne Netz abspielen, samt Beschreibung und Kapiteln · **7.2** ← 7.1 Qualität, nur Ton, nur WLAN · **7.3** ← 7.1 Unterbrechen, Fortsetzen,
-  neue URL · **7.4** ← 7.1 Speicherplatz und Aufräumen. Gespeichert wird zunächst nur bei direkten URLs; ob SABR-Downloads nötig sind,
-  entscheidet die Quote aus N2.
+### M7 Offline ausbauen
+- **7.1** Beschreibung, Kapitel und Untertitel mitspeichern · **7.2** Nur WLAN, Speichergrenze, Gesehenes automatisch löschen · **7.3** Playlists und neue
+  Folgen eines Kanals speichern · **7.4** Speichern über SABR, falls direkte URLs ausbleiben.
 
 ### M8 Fernseher
 - **8.1** Geräte finden und koppeln · **8.2** ← 8.1 Senden und steuern · **8.3** ← 8.2 Zurück ans Handy an derselben Stelle · **8.4** ← 8.2 Benachrichtigung und
