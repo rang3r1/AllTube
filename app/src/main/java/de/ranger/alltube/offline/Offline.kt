@@ -3,6 +3,13 @@ package de.ranger.alltube.offline
 import de.ranger.alltube.quelle.Video
 import de.ranger.alltube.quelle.youtube.Antwort
 import de.ranger.alltube.quelle.youtube.Formatangabe
+import de.ranger.alltube.quelle.youtube.Untertitel
+import de.ranger.alltube.sprache.Sprachwahl
+import de.ranger.alltube.sprache.Textzeile
+import de.ranger.alltube.sprache.Tonspur
+import de.ranger.alltube.sprache.fassung
+import de.ranger.alltube.sprache.json
+import de.ranger.alltube.sprache.textzeilenAus
 import de.ranger.alltube.wiedergabe.Grund
 import de.ranger.alltube.wiedergabe.NichtSpielbar
 import de.ranger.alltube.wiedergabe.besterTon
@@ -40,7 +47,7 @@ data class OfflineVideo(
 }
 
 internal fun OfflineVideo.alsJson() = JSONObject().put("id", video.id).put("titel", video.titel).put("zusatz", video.zusatz)
-    .put("dauer", video.dauerMs).put("bild", video.bildUrl).put("stufe", stufe.name).put("fertig", stand == Ladestand.FERTIG)
+    .put("dauer", video.dauerMs).put("bild", video.bildUrl).put("kanal", video.kanal).put("kanalId", video.kanalId).put("stufe", stufe.name).put("fertig", stand == Ladestand.FERTIG)
     .put("gesamt", gesamt).put("hinzu", hinzu).toString()
 
 /** Null bei kaputten Angaben. Unfertiges wartet nach einem Neustart wieder. */
@@ -49,15 +56,16 @@ internal fun offlineAus(text: String): OfflineVideo? = runCatching {
     val fertig = o.getBoolean("fertig")
     val gesamt = o.getLong("gesamt")
     OfflineVideo(
-        Video(o.getString("id"), o.getString("titel"), o.getString("zusatz"), o.getLong("dauer"), o.optString("bild").ifEmpty { null }),
+        Video(o.getString("id"), o.getString("titel"), o.getString("zusatz"), o.getLong("dauer"), o.optString("bild").ifEmpty { null },
+            kanal = o.optString("kanal").ifEmpty { null }, kanalId = o.optString("kanalId").ifEmpty { null }),
         Stufe.valueOf(o.getString("stufe")), if (fertig) Ladestand.FERTIG else Ladestand.WARTET, if (fertig) gesamt else 0, gesamt, hinzu = o.getLong("hinzu"),
     )
 }.getOrNull()
 
 /** Bild (außer bei nur Ton) und Ton für eine [stufe]; null, wenn YouTube keine ladbaren Dateien nennt. */
-fun Antwort.dateien(stufe: Stufe): List<Formatangabe>? {
+fun Antwort.dateien(stufe: Stufe, spur: Tonspur? = null): List<Formatangabe>? {
     val ladbar = formate.filter { it.url != null }
-    val ton = ladbar.besterTon() ?: return null
+    val ton = ladbar.besterTon(spur) ?: ladbar.besterTon() ?: return null
     if (stufe == Stufe.TON) return listOf(ton)
     // Gibt es nichts so Kleines, dann das Kleinste
     val bild = ladbar.bestesBild(stufe.hoehe) ?: ladbar.filter { !it.ton }.minByOrNull { it.hoehe } ?: return null
@@ -70,6 +78,7 @@ private const val RESERVE = 200L shl 20
 private const val VERSUCHE = 4
 private const val INFO = "info.json"
 private const val VORSCHAU = "vorschau.jpg"
+private const val UNTERTITEL = "untertitel.json"
 
 private class KeinPlatz : IOException("Speicher voll")
 
@@ -84,6 +93,10 @@ class Offline(
     private val jetzt: () -> Long = System::currentTimeMillis,
     private val pauseMs: Long = 3_000,
     private val frei: () -> Long = { ordner.usableSpace },
+    private val sprachwahl: () -> Sprachwahl = { Sprachwahl(an = false) },
+    private val untertitelHolen: suspend (List<Untertitel>) -> List<Textzeile> = { emptyList() },
+    /** Falsch, solange auf WLAN gewartet werden soll. */
+    private val darfLaden: () -> Boolean = { true },
 ) {
     private val _videos = MutableStateFlow(
         ordner.listFiles().orEmpty().mapNotNull { d -> File(d, INFO).takeIf { it.exists() }?.let { offlineAus(it.readText()) } }.associateBy { it.video.id },
@@ -115,10 +128,13 @@ class Offline(
         return if (v.stufe == Stufe.TON) null to ton else File(ordner, "$id/bild").takeIf { it.exists() }?.let { it to ton }
     }
 
+    fun untertitel(id: String): List<Textzeile> =
+        File(ordner, "$id/$UNTERTITEL").takeIf { it.exists() }?.let { d -> runCatching { textzeilenAus(d.readText()) }.getOrNull() }.orEmpty()
+
     fun vorschau(id: String): File? = File(ordner, "$id/$VORSCHAU").takeIf { it.exists() }
 
     suspend fun abarbeiten() = coroutineScope {
-        while (true) {
+        while (darfLaden()) {
             val v = _videos.value.values.filter { it.stand == Ladestand.WARTET }.minByOrNull { it.hinzu } ?: break
             // Erst eintragen, dann loslaufen: sonst verpasst loeschen() einen gerade startenden Ladevorgang
             val los = CompletableDeferred<Unit>()
@@ -159,7 +175,8 @@ class Offline(
     private suspend fun ladenEinmal(v: OfflineVideo) {
         val id = v.video.id
         val a = antwort(id) // immer frisch: URLs laufen ab
-        val formate = a.dateien(v.stufe) ?: throw NichtSpielbar(Grund.VIDEO, null)
+        val fassung = fassung(a, sprachwahl())
+        val formate = a.dateien(v.stufe, fassung.ton) ?: throw NichtSpielbar(Grund.VIDEO, null)
         val ziel = File(ordner, id).apply { mkdirs() }
         val teile = formate.map { it to File(ziel, "${if (it.ton) "ton" else "bild"}-${it.itag}-${it.lmt}.teil") }
         ziel.listFiles().orEmpty().filter { d -> d.name.endsWith(".teil") && teile.none { it.second == d } }.forEach { it.delete() }
@@ -168,6 +185,10 @@ class Offline(
         if (!File(ziel, VORSCHAU).exists()) v.video.bildUrl?.let { url ->
             runCatching { URL(url).openStream().use { it.readBytes() } }.onSuccess { File(ziel, VORSCHAU).writeBytes(it) }
         }
+        // Ohne Untertitel ist das Video trotzdem brauchbar
+        if (fassung.untertitel.isNotEmpty() && !File(ziel, UNTERTITEL).exists()) try {
+            File(ziel, UNTERTITEL).writeText(untertitelHolen(fassung.untertitel).json())
+        } catch (e: CancellationException) { throw e } catch (_: Exception) {}
         setzen(v.copy(stand = Ladestand.LAEDT, geladen = teile.sumOf { it.second.length() }, gesamt = gesamt, fehler = null))
         for ((f, datei) in teile) holen(f.url!!, a.userAgent, datei) { n ->
             _videos.update { m -> m[id]?.let { m + (id to it.copy(geladen = it.geladen + n)) } ?: m }

@@ -20,7 +20,7 @@ class DirektMessung {
         val arten = arg.getString("videos")?.split(",") ?: VIDEOS.keys
         for (client in clients) for (art in arten) {
             val a = YtZugang.laden(client, VIDEOS.getValue(art))
-            val quelle = a?.let { direkt(it, arg.getString("hoehe", "720").toInt(), DefaultHttpDataSource.Factory().setUserAgent(it.userAgent)) }
+            val quelle = a?.let { direkt(it, de.ranger.alltube.wiedergabe.Auswahl(arg.getString("hoehe", "720").toInt()), DefaultHttpDataSource.Factory().setUserAgent(it.userAgent)) }
             if (quelle == null) Log.i("AllTube", "MESSUNG|$art|$client|ABGELEHNT||||${a?.status ?: "keine Antwort"}")
             else Messlauf().messen(art, client, a.formate.maxOf { it.hoehe }, quelle)
         }

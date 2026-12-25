@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_kurz_suche"
+        android:shortcutId="suche"
+        android:shortcutShortLabel="@string/suche">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="de.ranger.alltube.MainActivity"
+            android:targetPackage="de.ranger.alltube">
+            <extra
+                android:name="seite"
+                android:value="SUCHE" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_kurz_abos"
+        android:shortcutId="abos"
+        android:shortcutShortLabel="@string/abos_titel">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="de.ranger.alltube.MainActivity"
+            android:targetPackage="de.ranger.alltube">
+            <extra
+                android:name="seite"
+                android:value="ABOS" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_kurz_offline"
+        android:shortcutId="offline"
+        android:shortcutShortLabel="@string/offline">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="de.ranger.alltube.MainActivity"
+            android:targetPackage="de.ranger.alltube">
+            <extra
+                android:name="seite"
+                android:value="OFFLINE" />
+        </intent>
+    </shortcut>
+</shortcuts>

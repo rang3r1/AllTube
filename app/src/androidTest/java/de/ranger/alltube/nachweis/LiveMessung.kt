@@ -25,7 +25,7 @@ class LiveMessung {
     }
 
     @Test fun live() = runBlocking {
-        for (v in YtZugang.bereich(Bereich.LIVE).filter { it.live }.take(2))
+        for (v in YtZugang.bereich(Bereich.LIVE).videos.filter { it.live }.take(2))
             for (client in listOf("TV", "TV_DOWNGRADED", "TV_SIMPLY", "WEB", "WEB_SAFARI", "MWEB", "WEB_EMBED", "IOS", "VISIONOS", "ANDROID_VR")) {
                 val zeile = runCatching {
                     val a = YtZugang.laden(client, v.id) ?: return@runCatching "keine Antwort"

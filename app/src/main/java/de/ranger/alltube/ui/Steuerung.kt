@@ -1,0 +1,232 @@
+package de.ranger.alltube.ui
+
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.net.ConnectivityManager
+import android.widget.Toast
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import de.ranger.alltube.AllTubeApp
+import de.ranger.alltube.R
+import de.ranger.alltube.daten.Seite
+import de.ranger.alltube.daten.Ziel
+import de.ranger.alltube.daten.wert
+import de.ranger.alltube.fernseher.Tv
+import de.ranger.alltube.offline.Stufe
+import de.ranger.alltube.quelle.Bewertung
+import de.ranger.alltube.quelle.Eintrag
+import de.ranger.alltube.quelle.Glocke
+import de.ranger.alltube.quelle.Kanal
+import de.ranger.alltube.quelle.Link
+import de.ranger.alltube.quelle.Liste
+import de.ranger.alltube.quelle.Playlist
+import de.ranger.alltube.quelle.Video
+import de.ranger.alltube.quelle.Videoquelle
+import de.ranger.alltube.quelle.linkAus
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** Eine nachladende Liste, die Seitenwechsel übersteht. */
+@Stable
+class Listenstand(private val quelle: Videoquelle, private val scope: CoroutineScope, private val holen: suspend () -> Liste) {
+    /** Null, solange noch nichts geladen ist. */
+    var eintraege by mutableStateOf<List<Eintrag>?>(null)
+        private set
+    var laedt by mutableStateOf(false)
+        private set
+    var fehler by mutableStateOf(false)
+        private set
+    var weiter by mutableStateOf<Any?>(null)
+        private set
+
+    fun neu() = laden { holen().let { it.eintraege to it.weiter } }
+    fun mehr() {
+        val w = weiter ?: return
+        laden { quelle.weiter(Liste(emptyList(), w)).let { n -> (eintraege.orEmpty() + n.eintraege).distinctBy { it.id } to n.weiter } }
+    }
+    fun ohne(id: String) { eintraege = eintraege?.filter { it.id != id } }
+
+    private fun laden(block: suspend () -> Pair<List<Eintrag>, Any?>) {
+        if (laedt) return
+        laedt = true
+        scope.launch {
+            try { val (e, w) = block(); eintraege = e; weiter = w; fehler = false } catch (e: CancellationException) { throw e } catch (e: Exception) { fehler = true } finally { laedt = false }
+        }
+    }
+}
+
+/** Blätter, die von überall aufgehen. */
+sealed interface Blatt {
+    data class Aktionen(val video: Video, val liste: Listenstand? = null, val playlist: Playlist? = null) : Blatt
+    data class Speichern(val video: Video) : Blatt
+    data class Merken(val video: Video) : Blatt
+    data object Mehr : Blatt
+    data object Menue : Blatt
+    data object Chips : Blatt
+    data object Knoepfe : Blatt
+    data object Fernseher : Blatt
+    data object Tempo : Blatt
+    data object Qualitaet : Blatt
+    data object Sprache : Blatt
+    data object Timer : Blatt
+    data object Schlange : Blatt
+}
+
+/** Zustand und Aktionen, die alle Seiten teilen. */
+@Stable
+class Steuerung(private val app: AllTubeApp) {
+    val quelle get() = app.quelle
+    val wegwahl get() = app.wegwahl
+    val offline get() = app.offline
+    val spieler get() = app.spieler
+    val einstellungen get() = app.einstellungen
+    val verlauf get() = app.verlauf
+    val fernseher get() = app.fernseher
+    val updates get() = app.updates
+
+    val stapel = mutableStateListOf(einstellungen.leiste.first())
+    val ziel get() = stapel.last()
+    /** Videoseite offen; sonst läuft das Video unten klein weiter. */
+    var gross by mutableStateOf(false)
+    var blatt by mutableStateOf<Blatt?>(null)
+    var activity: Activity? = null
+    var meldungenErlauben: () -> Unit = {}
+    /** Null, bis die Quelle geantwortet hat. */
+    var angemeldet by mutableStateOf<Boolean?>(null)
+        private set
+
+    private val listen = mutableMapOf<String, Listenstand>()
+    fun liste(schluessel: String, holen: suspend () -> Liste) = listen.getOrPut(schluessel) { Listenstand(quelle, app.scope, holen) }
+    /** Nach An- oder Abmelden gilt nichts Geladenes mehr. */
+    fun kontoGewechselt() { listen.clear(); aboKanaele = null; kontoPruefen() }
+    fun kontoPruefen() { app.scope.launch { angemeldet = quelle.angemeldet() } }
+
+    var aboKanaele by mutableStateOf<List<Kanal>?>(null)
+        private set
+    fun aboKanaeleLaden() { if (angemeldet == true && aboKanaele == null) app.scope.launch { try { aboKanaele = quelle.kanaele() } catch (e: CancellationException) { throw e } catch (_: Exception) {} } }
+
+    // Gehen
+
+    fun gehe(s: Seite) = gehe(Ziel.Fest(s))
+    fun gehe(z: Ziel) {
+        blatt = null
+        gross = false
+        if (z in einstellungen.leiste || z is Ziel.Fest && z.seite.waehlbar) { stapel.clear(); stapel += z } else if (z != ziel) stapel += z
+    }
+    fun kanal(k: Kanal) = gehe(Ziel.Kanalziel(k))
+    fun kanal(v: Video) { v.kanalId?.let { kanal(Kanal(it, v.kanal.orEmpty())) } }
+    /** Falsch, wenn es nichts mehr zurückzugehen gibt. */
+    fun zurueck(): Boolean {
+        if (stapel.size > 1) { stapel.removeAt(stapel.lastIndex); return true }
+        val erste = einstellungen.leiste.first()
+        if (ziel == erste) return false
+        stapel[0] = erste
+        return true
+    }
+
+    fun spielen(v: Video, liste: List<Video> = emptyList(), abMs: Long? = null) {
+        blatt = null
+        gross = true
+        if (fernseher.stand.value != null) { spieler.detailsLaden(v); fernseher.naechstes(v, abMs ?: 0) } else spieler.spielen(v, liste, abMs)
+    }
+
+    /** Links, geteilter Text, Kurzbefehle und Benachrichtigungen. */
+    fun oeffnen(i: Intent) {
+        wert<Seite>(i.getStringExtra("seite"))?.let { return gehe(it) }
+        val text = i.dataString ?: i.getStringExtra(Intent.EXTRA_TEXT) ?: return
+        val l = linkAus(text)
+        if (l != null) oeffnen(l, i.getStringExtra("titel").orEmpty()) else if (i.action == Intent.ACTION_SEND) gehe(Ziel.Suchziel(text.take(100))) else hinweis(R.string.link_unbekannt)
+    }
+    fun oeffnen(l: Link, titel: String = "") = when (l) {
+        is Link.Zuvideo -> spielen(Video(l.id, titel, bildUrl = "https://i.ytimg.com/vi/${l.id}/mqdefault.jpg"), abMs = l.abMs)
+        is Link.Zukanal -> kanal(Kanal(l.id, l.id.takeIf { it.startsWith("@") }.orEmpty()))
+        is Link.Zuplaylist -> gehe(Ziel.Playlistziel(Playlist(l.id, "")))
+    }
+
+    fun springen(ms: Long) = if (fernseher.stand.value != null) fernseher.springen(ms) else spieler.player.seekTo(ms)
+    fun aufFernseher(tv: Tv, v: Video) {
+        blatt = null
+        spieler.player.pause()
+        fernseher.spielen(tv, v, spieler.player.currentPosition.coerceAtLeast(0))
+    }
+    /** Hier an derselben Stelle weiter. */
+    fun vomFernseher(v: Video) { val ms = fernseher.trennen(); spieler.spielen(v, abMs = ms) }
+
+    // Tun
+
+    fun hinweis(@StringRes text: Int) = Toast.makeText(app, text, Toast.LENGTH_SHORT).show()
+    /** Führt im Bereich der App aus: Beenden der Oberfläche darf den Auftrag nicht verschlucken. */
+    fun tun(@StringRes erfolg: Int? = null, danach: () -> Unit = {}, block: suspend () -> Unit) {
+        app.scope.launch {
+            try { block(); erfolg?.let(::hinweis) } catch (e: CancellationException) { throw e } catch (e: Exception) { hinweis(R.string.aktion_fehler); return@launch }
+            danach()
+        }
+    }
+
+    /** Aktionen im Konto führen ohne Anmeldung zur Kontoseite. */
+    fun mitKonto(block: () -> Unit) { if (angemeldet == true) block() else { hinweis(R.string.konto_noetig); gehe(Seite.KONTO) } }
+
+    fun speichern(v: Video, stufe: Stufe) {
+        meldungenErlauben()
+        einstellungen.stufe = stufe
+        app.scope.launch { offline.speichern(v, stufe) }
+    }
+    fun loeschen(v: Video) { app.scope.launch { offline.loeschen(v.id) } }
+
+    fun bewerten(v: Video, b: Bewertung) = mitKonto {
+        val d = spieler.details.value ?: return@mitKonto
+        val neu = if (d.bewertung == b) Bewertung.KEINE else b
+        spieler.detailsSetzen(d.copy(bewertung = neu))
+        app.scope.launch { try { quelle.bewerten(v.id, neu) } catch (e: CancellationException) { throw e } catch (e: Exception) { spieler.detailsSetzen(d); hinweis(R.string.aktion_fehler) } }
+    }
+
+    fun abonnieren(k: Kanal, an: Boolean, danach: () -> Unit = {}) = mitKonto {
+        spieler.details.value?.takeIf { it.kanalId == k.id }?.let { spieler.detailsSetzen(it.copy(abonniert = an)) }
+        aboKanaele = aboKanaele?.let { l -> if (an) l + k else l.filter { it.id != k.id } }
+        if (!an && einstellungen.istLiebling(k.id)) einstellungen.lieblingUmschalten(k)
+        tun(if (an) R.string.abonniert else R.string.abbestellt, danach) { quelle.abonnieren(k.id, an) }
+    }
+
+    /** Ein Liebling wird mit abonniert, damit er auch auf anderen Geräten auftaucht. */
+    fun liebling(k: Kanal) {
+        val neu = !einstellungen.istLiebling(k.id)
+        if (neu) meldungenErlauben()
+        einstellungen.lieblingUmschalten(k)
+        listen.remove("lieblinge")
+        if (neu && angemeldet == true && aboKanaele?.none { it.id == k.id } == true) abonnieren(k, true)
+    }
+
+    fun glocke(g: Glocke) = tun {
+        quelle.glocke(g)
+        spieler.details.value?.let { d -> spieler.detailsSetzen(d.copy(glocken = d.glocken.map { Glocke(it.titel, it === g, it.schluessel) })) }
+    }
+
+    fun keinInteresse(v: Video, l: Listenstand?) { l?.ohne(v.id); v.keinInteresse?.let { k -> tun(R.string.verstanden) { quelle.keinInteresse(k) } } }
+    fun kanalAusblenden(v: Video) { v.kanalId?.let { id -> einstellungen.ausgeblendet = einstellungen.ausgeblendet.filter { it.id != id } + Kanal(id, v.kanal.orEmpty()); hinweis(R.string.kanal_ausgeblendet) } }
+    fun spaeter(v: Video) = mitKonto { tun(R.string.gemerkt) { quelle.inPlaylist("WL", v.id, true) } }
+
+    fun teilen(v: Video, abMs: Long = 0) = teilen(v.titel, "https://youtu.be/${v.id}" + if (abMs > 0) "?t=${abMs / 1000}" else "")
+    fun teilen(titel: String, adresse: String) {
+        activity?.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, titel).putExtra(Intent.EXTRA_TEXT, adresse), null))
+    }
+
+    val imVollbild get() = activity?.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    fun vollbild(an: Boolean) { activity?.requestedOrientation = if (an) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    fun netz(): Boolean = app.getSystemService(ConnectivityManager::class.java).activeNetwork != null
+
+    /** Was die Einstellungen aus Vorschlägen und Suche heraushalten. */
+    fun sichtbar(e: Eintrag): Boolean = when (e) {
+        is Kanal -> einstellungen.ausgeblendet.none { it.id == e.id }
+        is Playlist -> true
+        is Video -> !(einstellungen.shortsAus && e.short) && !(einstellungen.gesehenAus && gesehen(e) >= 90) && (e.kanalId == null || einstellungen.ausgeblendet.none { it.id == e.kanalId })
+            // Start und Suche liefern keine Kanal-ID, dort zählt der Name
+            && (e.kanal == null || einstellungen.ausgeblendet.none { it.name == e.kanal })
+    }
+    fun gesehen(v: Video): Int = verlauf.alle.value[v.id]?.prozent ?: v.gesehen
+}

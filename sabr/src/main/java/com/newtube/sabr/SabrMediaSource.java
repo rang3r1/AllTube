@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 import androidx.media3.common.C;
 import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.TrackGroup;
 import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DataSpec;
@@ -59,12 +60,17 @@ public final class SabrMediaSource extends BaseMediaSource {
     private final MediaItem mediaItem;
 
     public SabrMediaSource(SabrStreamInfo info, DataSource.Factory transport, BandwidthMeter bandwidth) {
+        this(info, transport, bandwidth, MediaMetadata.EMPTY);
+    }
+
+    /** metadata: Titel und Bild für Mediensitzung und Benachrichtigung. */
+    public SabrMediaSource(SabrStreamInfo info, DataSource.Factory transport, BandwidthMeter bandwidth, MediaMetadata metadata) {
         this.info = info;
         this.transport = transport;
         this.bandwidth = bandwidth;
         // Never expose signed endpoint/configuration in the MediaItem, timeline or debug UI.
         mediaItem = new MediaItem.Builder().setMediaId(info.videoId)
-                .setUri("sabr://vod/" + info.videoId).build();
+                .setUri("sabr://vod/" + info.videoId).setMediaMetadata(metadata).build();
     }
 
     @Override public MediaItem getMediaItem() { return mediaItem; }

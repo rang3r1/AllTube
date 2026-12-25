@@ -1,0 +1,57 @@
+package de.ranger.alltube.nachweis
+
+import android.util.Log
+import de.ranger.alltube.quelle.Abschnittsart
+import de.ranger.alltube.quelle.Bereich
+import de.ranger.alltube.quelle.Kanal
+import de.ranger.alltube.quelle.Kanalsortierung
+import de.ranger.alltube.quelle.Suchfilter
+import de.ranger.alltube.quelle.youtube.YtZugang
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Liefert YouTube noch, was die App erwartet? Nach jedem Anheben von MediaServiceCore laufen lassen: scripts/live.sh Vertrag VERTRAG.
+ * Nur lesend, das Konto bleibt unberührt. Prüft alles, bevor er scheitert.
+ */
+class Vertrag {
+    @Test fun liefert() = runBlocking {
+        val q = YtZugang
+        val fehlt = mutableListOf<String>()
+        suspend fun pruefe(name: String, block: suspend () -> Any) {
+            val r = runCatching { block() }
+            val ok = r.getOrNull().let { it is Number && it.toLong() > 0 || it == true }
+            Log.i("AllTube", "VERTRAG|$name|${r.getOrElse { it.toString().take(120) }}")
+            if (!ok) fehlt += name
+        }
+        val konto = q.angemeldet()
+        for (b in Bereich.entries) if (konto || b != Bereich.FUER_DICH) pruefe("bereich $b") { q.bereich(b).eintraege.size }
+        val suche = q.suche("tagesschau", Suchfilter())
+        pruefe("suche") { suche.videos.size }
+        pruefe("suche weiter") { q.weiter(suche).eintraege.size }
+        pruefe("suche Kanäle") { q.suche("tagesschau", Suchfilter(art = de.ranger.alltube.quelle.Art.KANAL)).eintraege.count { it is Kanal } }
+        pruefe("vorschläge") { q.suchvorschlaege("tages").size }
+        val d = q.details("dQw4w9WgXcQ")
+        pruefe("details") { d?.titel != null && d.kanalId != null && d.beschreibung != null }
+        pruefe("details vorschläge") { d!!.vorschlaege.size }
+        pruefe("kommentare") { q.kommentare(d!!.kommentare!!).liste.size }
+        pruefe("dislikes") { q.dislikes("dQw4w9WgXcQ") != null }
+        pruefe("sponsorblock") { q.abschnitte("dQw4w9WgXcQ", Abschnittsart.entries.toSet()).size + 1 }
+        val kanal = d!!.kanalId!!
+        pruefe("kanal") { q.kanal(kanal).size }
+        pruefe("kanal per Handle") { q.kanal("@tagesschau").size }
+        for (s in Kanalsortierung.entries) pruefe("kanalvideos $s") { q.kanalVideos(kanal, s).videos.size }
+        pruefe("kanalsuche") { q.kanalsuche(kanal, "never").eintraege.size }
+        pruefe("rss") { q.neuesVon(listOf(kanal)).videos.size + 1 }
+        if (konto) {
+            pruefe("abos") { q.abos().videos.count { it.kanalId != null } }
+            pruefe("kanäle") { q.kanaele().size }
+            pruefe("verlauf") { q.verlauf().eintraege.size }
+            pruefe("playlists") { q.playlists().size }
+            pruefe("konten") { q.konten().size }
+            pruefe("playlistwahl") { q.playlistwahl("dQw4w9WgXcQ").size }
+        }
+        assertTrue("Fehlt: $fehlt", fehlt.isEmpty())
+    }
+}

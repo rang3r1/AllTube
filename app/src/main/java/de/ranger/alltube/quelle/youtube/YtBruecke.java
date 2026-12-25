@@ -2,10 +2,17 @@ package de.ranger.alltube.quelle.youtube;
 
 import com.liskovsoft.mediaserviceinterfaces.ContentService;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
+import com.liskovsoft.mediaserviceinterfaces.data.PlaylistInfo;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper;
+import com.liskovsoft.youtubeapi.actions.ActionsService;
 import com.liskovsoft.youtubeapi.app.AppService;
+import com.liskovsoft.youtubeapi.browse.v2.BrowseService2Wrapper;
+import com.liskovsoft.youtubeapi.browse.v2.gen.BrowseHelperKt;
+import com.liskovsoft.youtubeapi.browse.v2.gen.TabRenderer;
+import com.liskovsoft.youtubeapi.playlist.PlaylistService;
 import com.liskovsoft.youtubeapi.common.helpers.AppClient;
 import com.liskovsoft.youtubeapi.common.helpers.PostDataHelper;
 import com.liskovsoft.youtubeapi.common.models.impl.mediagroup.SearchSectionMediaGroup;
@@ -16,14 +23,18 @@ import com.liskovsoft.youtubeapi.search.v2.gen.SearchSection;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
 import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService;
+import com.liskovsoft.youtubeapi.videoinfo.models.CaptionTrack;
+import com.liskovsoft.youtubeapi.videoinfo.models.TranslatedCaptionTrack;
 import com.liskovsoft.youtubeapi.videoinfo.models.VideoDetails;
 import com.liskovsoft.youtubeapi.videoinfo.models.VideoInfo;
 import com.liskovsoft.youtubeapi.videoinfo.models.formats.AdaptiveVideoFormat;
 
 import de.ranger.alltube.quelle.Bereich;
+import de.ranger.alltube.quelle.Bewertung;
 
 import org.json.JSONObject;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -35,37 +46,77 @@ import java.util.List;
 final class YtBruecke {
     private YtBruecke() {}
 
-    /** Zahl der Einträge je Bereich: Start, Musik, Gaming, Nachrichten, Live. */
-    static int[] bereiche() {
-        YouTubeSignInService.instance().checkAuth();
-        ContentService c = YouTubeServiceManager.instance().getContentService();
-        return new int[]{anzahl(c.getHomeObserve().blockingFirst(java.util.Collections.emptyList())), anzahl(c.getMusicObserve().blockingFirst(java.util.Collections.emptyList())), anzahl(c.getGamingObserve().blockingFirst(java.util.Collections.emptyList())),
-                anzahl(c.getNewsObserve().blockingFirst(java.util.Collections.emptyList())), anzahl(c.getLiveObserve().blockingFirst(java.util.Collections.emptyList()))};
-    }
-
     static List<MediaGroup> bereich(Bereich b) {
-        YouTubeSignInService.instance().checkAuth();
         ContentService c = YouTubeServiceManager.instance().getContentService();
         List<MediaGroup> leer = Collections.emptyList();
         switch (b) {
-            case MUSIK: return c.getMusicObserve().blockingFirst(leer);
             case GAMING: return c.getGamingObserve().blockingFirst(leer);
             case LIVE: return c.getLiveObserve().blockingFirst(leer);
             case NACHRICHTEN: return c.getNewsObserve().blockingFirst(leer);
+            case SPORT: return c.getSportsObserve().blockingFirst(leer);
             default: return c.getHomeObserve().blockingFirst(leer);
         }
     }
 
     static MediaItemMetadata details(String videoId) {
-        YouTubeSignInService.instance().checkAuth();
         return YouTubeServiceManager.instance().getMediaItemService().getMetadata(videoId);
     }
 
-    private static int anzahl(List<MediaGroup> gruppen) {
-        int n = 0;
-        if (gruppen != null) for (MediaGroup g : gruppen) if (g != null && g.getMediaItems() != null) n += g.getMediaItems().size();
-        return n;
+    /** Kanal („UC…“, „@name“) oder Playlist („VL…“). */
+    static List<MediaGroup> kanal(String id) {
+        return YouTubeServiceManager.instance().getContentService().getChannelObserve(id).blockingFirst(Collections.emptyList());
     }
+
+    static List<MediaGroup> sortierungen(String kanalId) {
+        List<MediaGroup> l = BrowseService2Wrapper.INSTANCE.getChannelSortingOptions(kanalId);
+        return l == null ? Collections.emptyList() : l;
+    }
+
+    static MediaGroup playlists() { return BrowseService2Wrapper.INSTANCE.getMyPlaylists(); }
+
+    /** Abos tragen nur einen reloadPageKey; die Kanal-ID steht im Tab, den MediaServiceCore nicht herausgibt. */
+    static String kanalId(MediaItem m) {
+        if (m.getChannelId() != null) return m.getChannelId();
+        try {
+            Field f = m.getClass().getDeclaredField("tabItem");
+            f.setAccessible(true);
+            Object tab = f.get(m);
+            if (!(tab instanceof TabRenderer)) return null;
+            return YtZugangKt.kanalId(BrowseHelperKt.getBrowseId((TabRenderer) tab), BrowseHelperKt.getParams((TabRenderer) tab));
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
+    }
+
+    // Bewusst die Basisklassen statt der Wrapper: Die legen nebenbei lokale Gruppen an, und nach dem Abmelden blieben Kontodaten zurück.
+    private static ActionsService aktionen;
+    private static PlaylistService playlists;
+
+    private static ActionsService aktionen() { if (aktionen == null) aktionen = new ActionsService(); return aktionen; }
+    private static PlaylistService playlistdienst() { if (playlists == null) playlists = new PlaylistService(); return playlists; }
+
+    static void bewerten(String id, Bewertung b) {
+        switch (b) {
+            case MAG: aktionen().setLike(id); break;
+            case MAG_NICHT: aktionen().setDislike(id); break;
+            default: aktionen().removeLike(id);
+        }
+    }
+
+    static void abonnieren(String kanalId, boolean an) { if (an) aktionen().subscribe(kanalId, null); else aktionen().unsubscribe(kanalId); }
+
+    static List<PlaylistInfo> playlistwahl(String videoId) {
+        List<PlaylistInfo> l = playlistdienst().getPlaylistsInfo(videoId);
+        return l == null ? Collections.emptyList() : l;
+    }
+
+    static void inPlaylist(String playlistId, String videoId, boolean drin) {
+        if (drin) playlistdienst().addToPlaylist(playlistId, videoId); else playlistdienst().removeFromPlaylist(playlistId, videoId);
+    }
+
+    static void playlistAnlegen(String name, String videoId) { playlistdienst().createPlaylist(name, videoId); }
+    static void playlistUmbenennen(String id, String name) { playlistdienst().renamePlaylist(id, name); }
+    static void playlistLoeschen(String id) { playlistdienst().removePlaylist(id); }
 
     private static SearchApi suchApi;
 
@@ -82,6 +133,16 @@ final class YtBruecke {
         List<MediaGroup> gruppen = new ArrayList<>();
         for (SearchSection s : abschnitte) if (s != null) gruppen.add(new SearchSectionMediaGroup(s));
         return gruppen;
+    }
+
+    private static List<Untertitel> untertitel(VideoInfo info) {
+        List<Untertitel> l = new ArrayList<>();
+        if (info.getCaptionTracks() != null) for (CaptionTrack t : info.getCaptionTracks()) {
+            if (t.getBaseUrl() == null || t.getLanguageCode() == null || t.isDubTranscript()) continue;
+            l.add(new Untertitel(t.getBaseUrl(), t.getLanguageCode(), t.getName() == null ? t.getLanguageCode() : t.getName(),
+                    t.isAutogenerated(), t instanceof TranslatedCaptionTrack));
+        }
+        return l;
     }
 
     /**
@@ -108,6 +169,7 @@ final class YtBruecke {
         long dauerMs = d == null ? 0 : Math.max(0, Helpers.parseLong(d.getLengthSeconds())) * 1000;
         return new Antwort(client, info.getPlayabilityReason(), !info.isUnplayable(), dauerMs, info.isLive(), formate,
                 info.getHlsManifestUrl(), info.getServerAbrStreamingUrl(), info.getVideoPlaybackUstreamerConfig(), info.getPoToken(),
-                c.getClientName(), c.getClientVersion(), c.getUserAgent(), c.getOsName(), c.getOsVersion(), videoId);
+                c.getClientName(), c.getClientVersion(), c.getUserAgent(), c.getOsName(), c.getOsVersion(), videoId,
+                untertitel(info), d == null ? null : d.getTitle(), info.getStoryboardSpec());
     }
 }
