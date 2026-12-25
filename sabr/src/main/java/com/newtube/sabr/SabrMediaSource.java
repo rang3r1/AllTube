@@ -94,10 +94,13 @@ public final class SabrMediaSource extends BaseMediaSource {
         @Nullable SabrException fatal;
         boolean released;
         long playbackPositionUs;
+        /** Nach einer Umleitung gilt die neue Adresse für Bild und Ton. */
+        Uri endpoint;
 
         VodPeriod(SabrStreamInfo info, DataSource.Factory transport, BandwidthMeter bandwidth,
                 Allocator allocator, MediaSourceEventListener.EventDispatcher events, PlayerId playerId) {
             this.info = info;
+            endpoint = info.endpoint;
             this.transport = transport;
             this.bandwidth = bandwidth;
             this.allocator = allocator;
@@ -367,6 +370,7 @@ public final class SabrMediaSource extends BaseMediaSource {
                     load.startUs, load.response == null ? C.TIME_UNSET : load.response.result.endUs);
             if (released || load.generation != generation || period.fatal != null) return;
             state = load.response.result;
+            if (load.response.redirect != null) period.endpoint = load.response.redirect;
             if (load.idle) {
                 // Paced wait. Keep the policy/context/cookie the response did carry, keep the
                 // buffered position, and ask again a little later. A stream that has NOTHING left
@@ -433,7 +437,7 @@ public final class SabrMediaSource extends BaseMediaSource {
             byte[] payload = SabrProtocol.request(owner.period.info, track,
                     track.type == C.TRACK_TYPE_VIDEO ? owner.period.selectedAudioTrack() : null, before,
                     owner.period.playbackPositionUs, owner.period.bandwidth.getBitrateEstimate(), speed);
-            request = new DataSpec.Builder().setUri(numberedUri(owner.period.info.endpoint, requestNumber))
+            request = new DataSpec.Builder().setUri(numberedUri(owner.period.endpoint, requestNumber))
                     .setHttpMethod(DataSpec.HTTP_METHOD_POST)
                     .setHttpBody(payload).setHttpRequestHeaders(Map.of(
                             "Content-Type", "application/x-protobuf", "Accept", "application/vnd.yt-ump"))

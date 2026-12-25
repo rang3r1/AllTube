@@ -13,6 +13,7 @@ import com.liskovsoft.youtubeapi.search.v2.gen.SearchResult;
 import com.liskovsoft.youtubeapi.search.v2.gen.SearchResultHelperKt;
 import com.liskovsoft.youtubeapi.search.v2.gen.SearchSection;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
+import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
 import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService;
 import com.liskovsoft.youtubeapi.videoinfo.models.VideoDetails;
 import com.liskovsoft.youtubeapi.videoinfo.models.VideoInfo;
@@ -33,8 +34,9 @@ final class YtBruecke {
 
     /** Zahl der Einträge je Bereich: Start, Musik, Gaming, Nachrichten, Live. */
     static int[] bereiche() {
+        YouTubeSignInService.instance().checkAuth();
         ContentService c = YouTubeServiceManager.instance().getContentService();
-        return new int[]{anzahl(c.getHome()), anzahl(c.getMusicObserve().blockingFirst(java.util.Collections.emptyList())), anzahl(c.getGamingObserve().blockingFirst(java.util.Collections.emptyList())),
+        return new int[]{anzahl(c.getHomeObserve().blockingFirst(java.util.Collections.emptyList())), anzahl(c.getMusicObserve().blockingFirst(java.util.Collections.emptyList())), anzahl(c.getGamingObserve().blockingFirst(java.util.Collections.emptyList())),
                 anzahl(c.getNewsObserve().blockingFirst(java.util.Collections.emptyList())), anzahl(c.getLiveObserve().blockingFirst(java.util.Collections.emptyList()))};
     }
 
@@ -66,6 +68,7 @@ final class YtBruecke {
      * sobald ein Konto da ist.
      */
     static Antwort laden(String client, String videoId) {
+        YouTubeSignInService.instance().checkAuth();
         AppClient c = AppClient.valueOf(client);
         VideoInfo info = VideoInfoService.instance().getVideoInfo(c, videoId, null);
         if (info == null) return null;

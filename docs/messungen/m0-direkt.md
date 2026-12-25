@@ -24,3 +24,8 @@ Ende, zurück auf 30 s.
   Bot-Prüfung.
 - `VISIONOS` ist unzuverlässig: in einem Vorlauf 3 von 3, zwei Stunden später 2 von 10.
 - Zwei ganze Dateien statt DASH funktionieren nicht: Offene Anfragen bleiben über 40 s ohne Daten stehen, danach reißt die Verbindung ab.
+
+## Mit Konto
+
+Gleicher Ablauf am selben Tag, über `TV_DOWNGRADED`: **12 von 12 bestanden**, auch Altersgrenze, Kindervideo und die vier Videos, die ohne Konto an
+der Bot-Prüfung scheiterten. Start nach 1,4 bis 2,2 s.

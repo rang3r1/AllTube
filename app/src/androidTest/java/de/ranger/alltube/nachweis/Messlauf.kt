@@ -14,7 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 
 /**
  * Spielt eine Quelle wie ein Zuschauer: 90 s echte Zeit mit doppeltem Tempo (also 3 Minuten Video und länger als die rund 60 s,
- * nach denen YouTube ungeprüfte Sitzungen abbricht), 10 s vor das Ende, dann zurück auf 30 s.
+ * nach denen YouTube ungeprüfte Sitzungen abbricht), 10 s vor das Ende, dann zurück auf 30 s. -e tempo 1 für ausgelassene Bilder im Alltag.
  */
 @OptIn(UnstableApi::class)
 class Messlauf(private val spielMs: Long = 90_000) {
@@ -22,6 +22,7 @@ class Messlauf(private val spielMs: Long = 90_000) {
 
     private val instr = InstrumentationRegistry.getInstrumentation()
     private lateinit var player: ExoPlayer
+    private val tempo = InstrumentationRegistry.getArguments().getString("tempo", "2").toFloat()
 
     private fun <T> main(block: () -> T): T { var r: Result<T>? = null; instr.runOnMainSync { r = runCatching(block) }; return r!!.getOrThrow() }
 
@@ -40,7 +41,7 @@ class Messlauf(private val spielMs: Long = 90_000) {
         return kette.last().let { "${it.javaClass.simpleName} ${it.message.orEmpty().substringBefore("http").take(60)}" }
     }
 
-    /** Eine Zeile MESSUNG|video|weg|ergebnis|startMs|hoehe|bilder|grund ins Log; true, wenn bestanden. */
+    /** Eine Zeile MESSUNG|video|weg|ergebnis|startMs|hoehe|bilder|ausgelassen|grund ins Log; true, wenn bestanden. */
     fun messen(video: String, weg: String, hoeheVorhanden: Int, quelle: MediaSource): Boolean {
         val textur = SurfaceTexture(false).apply { setDefaultBufferSize(1280, 720) }
         val flaeche = Surface(textur)
@@ -49,13 +50,13 @@ class Messlauf(private val spielMs: Long = 90_000) {
             val start = SystemClock.elapsedRealtime()
             main {
                 player = ExoPlayer.Builder(instr.targetContext).build().apply {
-                    volume = 0f; setVideoSurface(flaeche); setPlaybackSpeed(2f); addAnalyticsListener(androidx.media3.exoplayer.util.EventLogger("AllTubeEreignis")); setMediaSource(quelle); prepare(); play()
+                    volume = 0f; setVideoSurface(flaeche); setPlaybackSpeed(tempo); addAnalyticsListener(androidx.media3.exoplayer.util.EventLogger("AllTubeEreignis")); setMediaSource(quelle); prepare(); play()
                 }
             }
             warten("Start", 30_000) { player.isPlaying && player.currentPosition > 0 }
             startMs = SystemClock.elapsedRealtime() - start
             val dauer = main { player.duration }
-            val ziel = minOf(spielMs * 2, dauer - 1_000)
+            val ziel = minOf((spielMs * tempo).toLong(), dauer - 1_000)
             warten("Spielen", spielMs + 60_000) { player.currentPosition >= ziel || player.playbackState == Player.STATE_ENDED }
             if (dauer > 60_000) {
                 main { player.seekTo(dauer - 10_000) }
@@ -72,9 +73,10 @@ class Messlauf(private val spielMs: Long = 90_000) {
         } catch (e: Abbruch) { "${e.wo}: ${e.grund}" }
         val hoehe = main { player.videoSize.height }
         val bilder = main { player.videoDecoderCounters?.renderedOutputBufferCount ?: 0 }
+        val ausgelassen = main { player.videoDecoderCounters?.droppedBufferCount ?: 0 }
         main { player.release() }
         flaeche.release(); textur.release()
-        Log.i("AllTube", "MESSUNG|$video|$weg|${if (fehler == null) "ok" else "FEHLER"}|$startMs|$hoehe|$bilder|${fehler.orEmpty()}")
+        Log.i("AllTube", "MESSUNG|$video|$weg|${if (fehler == null) "ok" else "FEHLER"}|$startMs|$hoehe|$bilder|$ausgelassen|${fehler.orEmpty()}")
         return fehler == null
     }
 }

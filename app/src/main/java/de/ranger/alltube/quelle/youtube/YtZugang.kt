@@ -58,7 +58,7 @@ object YtZugang {
         val auth = AuthService.instance()
         val code = auth.userCode ?: throw IOException("Kein Gerätecode")
         emit("${code.verificationUrl} ${code.userCode}")
-        repeat(200) {
+        repeat(600) {
             delay(3_000)
             // Ein einzelner Netzfehler darf den Code nicht verwerfen
             val refresh = runCatching { auth.getAccessToken(code.deviceCode)?.refreshToken }.getOrNull() ?: return@repeat

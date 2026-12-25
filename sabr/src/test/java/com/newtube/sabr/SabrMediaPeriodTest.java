@@ -130,6 +130,26 @@ public class SabrMediaPeriodTest {
         assertNull(failure(), period.fatal);
     }
 
+    @Test public void aRedirectMovesAllLaterRequestsToTheNewHost() throws Exception {
+        SabrFixtures fixture = fixture(false);
+        fixture.redirectTo = "https://other.googlevideo.com/videoplayback?fixture=moved";
+        start(fixture);
+        await(() -> period.fatal != null || period.getNextLoadPositionUs() == C.TIME_END_OF_SOURCE);
+        assertNull(failure(), period.fatal);
+        assertEquals("other.googlevideo.com", fixture.requests.get(fixture.requests.size() - 1).uri.getHost());
+        assertSamples(0, 250);
+        assertSamples(1, 500);
+    }
+
+    @Test public void anEndlessRedirectFailsInsteadOfLooping() throws Exception {
+        SabrFixtures fixture = fixture(false);
+        fixture.redirectTo = SabrFixtures.ENDPOINT;
+        fixture.redirectAlways = true;
+        start(fixture);
+        await(() -> period.fatal != null);
+        assertEquals("no_media_progress", period.fatal.reason);
+    }
+
     @Test public void httpDenialIsTerminalAndCancelsTheOtherTrackWithoutRetry() throws Exception {
         SabrFixtures fixture = fixture(false);
         fixture.status = 403;

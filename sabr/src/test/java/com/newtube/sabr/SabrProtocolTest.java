@@ -273,8 +273,20 @@ public class SabrProtocolTest {
         }
     }
 
-    @Test public void redirectsReloadsAndServerErrorsAreTerminal() {
+    /** 4K in doppeltem Tempo liefert mehr, als in den Speicher soll: am Segmentende aufhören, der Rest kommt mit der nächsten Anfrage. */
+    @Test public void aHugeResponseEndsCleanlyAfterACompletedSegment() throws Exception {
+        byte[] big = new byte[17 * 1024 * 1024];
+        SabrProtocol.ResponseInput response = read(concat(declaration(track), segment(track, 1, true, 0, 0, new byte[]{1}),
+                segment(track, 2, false, 0, 2000, big), segment(track, 3, false, 2000, 2000, big)), state());
+        assertTrue(response.cleanEof);
+        assertEquals(1, response.completedSegments);
+        assertEquals(2_000_000, response.result.endUs);
+    }
+
+    @Test public void redirectsOutsideTheMediaServiceReloadsAndServerErrorsAreTerminal() {
         fails("server_redirect", part(UMPPartId.SABR_REDIRECT, new byte[0]));
+        fails("server_redirect", part(UMPPartId.SABR_REDIRECT, com.newtube.sabr.proto.videostreaming.SabrRedirect.newBuilder()
+                .setRedirectUrl("https://example.invalid/videoplayback?private-fixture").build().toByteArray()));
         fails("response_reload_required", part(UMPPartId.RELOAD_PLAYER_RESPONSE, new byte[0]));
         fails("server_error", part(UMPPartId.SABR_ERROR, new byte[0]));
     }

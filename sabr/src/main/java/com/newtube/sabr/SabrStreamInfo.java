@@ -36,15 +36,6 @@ public final class SabrStreamInfo {
                 || durationUs > 7L * 24 * 60 * 60 * 1_000_000) {
             throw new IllegalArgumentException("Invalid SABR VOD identity/duration");
         }
-        Uri uri = Uri.parse(endpoint == null ? "" : endpoint);
-        String host = uri.getHost();
-        if (!"https".equals(uri.getScheme()) || host == null
-                || !host.toLowerCase(Locale.ROOT).endsWith(".googlevideo.com")
-                || uri.getUserInfo() != null || uri.getFragment() != null
-                || (uri.getPort() != -1 && uri.getPort() != 443)
-                || !"/videoplayback".equals(uri.getPath())) {
-            throw new IllegalArgumentException("Invalid SABR media endpoint");
-        }
         if (encodedConfig == null || encodedConfig.isEmpty() || encodedConfig.length() > 1024 * 1024
                 || !encodedConfig.matches("[A-Za-z0-9_-]+={0,2}")
                 || clientName == null || clientVersion == null || clientVersion.isEmpty()) {
@@ -80,8 +71,22 @@ public final class SabrStreamInfo {
         }
         this.videoId = videoId;
         this.durationUs = durationUs;
-        this.endpoint = uri;
+        this.endpoint = mediaEndpoint(endpoint);
         this.tracks = Collections.unmodifiableList(new ArrayList<>(tracks));
+    }
+
+    /** Nur Adressen des YouTube-Mediendienstes, auch bei Umleitungen. */
+    static Uri mediaEndpoint(String endpoint) {
+        Uri uri = Uri.parse(endpoint == null ? "" : endpoint);
+        String host = uri.getHost();
+        if (!"https".equals(uri.getScheme()) || host == null
+                || !host.toLowerCase(Locale.ROOT).endsWith(".googlevideo.com")
+                || uri.getUserInfo() != null || uri.getFragment() != null
+                || (uri.getPort() != -1 && uri.getPort() != 443)
+                || !"/videoplayback".equals(uri.getPath())) {
+            throw new IllegalArgumentException("Invalid SABR media endpoint");
+        }
+        return uri;
     }
 
     public static final class Track {

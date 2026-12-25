@@ -12,6 +12,7 @@ import com.newtube.sabr.proto.videostreaming.MediaHeader;
 import com.newtube.sabr.proto.videostreaming.NextRequestPolicy;
 import com.newtube.sabr.proto.videostreaming.SabrContextSendingPolicy;
 import com.newtube.sabr.proto.videostreaming.SabrContextUpdate;
+import com.newtube.sabr.proto.videostreaming.SabrRedirect;
 import com.newtube.sabr.proto.videostreaming.StreamProtectionStatus;
 import com.newtube.sabr.proto.videostreaming.StreamerContext;
 import com.newtube.sabr.proto.videostreaming.TimeRange;
@@ -33,7 +34,9 @@ import java.util.Set;
 
 /** Stateful VOD framing only. No networking, client selection, token acquisition or retries. */
 final class SabrProtocol {
-    static final int MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
+    static final int MAX_RESPONSE_BYTES = 64 * 1024 * 1024;
+    /** Ab hier endet eine Antwort am nächsten Segmentende; ExoPlayer begrenzt den Puffer nur zwischen zwei Anfragen. */
+    static final int ENOUGH_RESPONSE_BYTES = 16 * 1024 * 1024;
     static final int MAX_CONTROL_BYTES = 64 * 1024;
     private SabrProtocol() {}
 
@@ -172,6 +175,8 @@ final class SabrProtocol {
         int completedSegments;
         int completedInitializations;
         boolean cleanEof;
+        /** Neue Adresse für alle weiteren Anfragen, sonst null. */
+        android.net.Uri redirect;
         private final InputStream raw;
         private final SabrStreamInfo info;
         private final SabrStreamInfo.Track track;
@@ -317,6 +322,7 @@ final class SabrProtocol {
                         if (!result.initialized) throw new SabrException("media_before_initialization");
                         addCompletedRange(header.metadata);
                         completedSegments++;
+                        if (wireBytes >= ENOUGH_RESPONSE_BYTES && headers.isEmpty()) cleanEof = true;
                     }
                     break;
                 }
@@ -333,7 +339,12 @@ final class SabrProtocol {
                 case UMPPartId.SABR_ERROR:
                     throw new SabrException("server_error");
                 case UMPPartId.SABR_REDIRECT:
-                    throw new SabrException("server_redirect");
+                    try {
+                        redirect = SabrStreamInfo.mediaEndpoint(SabrRedirect.parseFrom(part.toStream()).getRedirectUrl());
+                    } catch (IllegalArgumentException invalid) {
+                        throw new SabrException("server_redirect");
+                    }
+                    break;
                 case UMPPartId.RELOAD_PLAYER_RESPONSE:
                     throw new SabrException("response_reload_required");
                 case UMPPartId.NEXT_REQUEST_POLICY: {

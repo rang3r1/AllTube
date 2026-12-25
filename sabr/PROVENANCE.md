@@ -8,6 +8,8 @@ Kopie des Moduls `sabr-media3` aus NewTube (https://github.com/aleixrodriala/new
 - Media3 1.11.1, `protoc` auch für Windows, Testdateien im Modul
 - Unbekannte Protokollteile werden übersprungen statt die Wiedergabe zu beenden
 - Eine Ausnahme beim Schließen einer laufenden Verbindung beendet die App nicht mehr
+- Umleitungen auf einen anderen Medienserver werden befolgt statt die Wiedergabe zu beenden
+- Antworten über 16 MB enden am nächsten Segmentende statt bei 32 MB mit einem Fehler
 - `SabrSubtitleSourceFactory` entfällt
 
 Der folgende Text stammt aus NewTube und beschreibt den dortigen Stand.

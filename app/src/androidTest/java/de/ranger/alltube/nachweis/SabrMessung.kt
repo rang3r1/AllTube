@@ -22,7 +22,7 @@ class SabrMessung {
         for (client in clients) for (art in arten) {
             val weg = "SABR-$client" + if (ohneToken) "-ohne" else ""
             val a = YtZugang.laden(client, VIDEOS.getValue(art))?.let { if (ohneToken) it.copy(poToken = null) else it }
-            val quelle = a?.let { sabr(it, 720, DefaultHttpDataSource.Factory().setUserAgent(it.userAgent), bandbreite) }
+            val quelle = a?.let { sabr(it, arg.getString("hoehe", "720").toInt(), DefaultHttpDataSource.Factory().setUserAgent(it.userAgent), bandbreite) }
             if (quelle == null) Log.i("AllTube", "MESSUNG|$art|$weg|ABGELEHNT||||${a?.status ?: "keine Antwort"}")
             else Messlauf().messen(art, weg, a.formate.maxOf { it.hoehe }, quelle)
         }

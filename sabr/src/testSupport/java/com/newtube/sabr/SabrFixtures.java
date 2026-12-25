@@ -47,6 +47,8 @@ public final class SabrFixtures implements DataSource.Factory {
     public volatile int maxRead = 8192;
     public volatile boolean blockReads;
     public volatile boolean throwOnClose;
+    public volatile String redirectTo;
+    public volatile boolean redirectAlways;
     /**
      * Server-side pacing: refuse to deliver more than this far ahead of the request's playhead,
      * answering with control parts and no media. Real YouTube does exactly this at roughly thirty
@@ -127,7 +129,10 @@ public final class SabrFixtures implements DataSource.Factory {
                 opened = true;
                 if (status != 200) throw new HttpDataSource.InvalidResponseCodeException(
                         status, "fixture", null, Collections.emptyMap(), spec, new byte[0]);
-                byte[] payload = response(spec.httpBody);
+                boolean redirect = redirectTo != null
+                        && (redirectAlways || !Uri.parse(redirectTo).getHost().equals(spec.uri.getHost()));
+                byte[] payload = redirect ? part(UMPPartId.SABR_REDIRECT, com.newtube.sabr.proto.videostreaming.SabrRedirect
+                        .newBuilder().setRedirectUrl(redirectTo).build().toByteArray()) : response(spec.httpBody);
                 if (truncate) payload = Arrays.copyOf(payload, payload.length - 1);
                 body = new ByteArrayInputStream(payload);
                 return C.LENGTH_UNSET;
