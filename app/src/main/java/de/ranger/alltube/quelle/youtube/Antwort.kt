@@ -17,4 +17,5 @@ data class Antwort(
     val client: String, val status: String?, val spielbar: Boolean, val dauerMs: Long, val live: Boolean,
     val formate: List<Formatangabe>, val hlsUrl: String?, val sabrUrl: String?, val sabrKonfig: String?, val poToken: String?,
     val clientName: String, val clientVersion: String, val userAgent: String,
+    val osName: String?, val osVersion: String?, val videoId: String,
 )

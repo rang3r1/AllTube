@@ -5,7 +5,7 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral(); maven { url 'https://jitpack.io' } }
 }
 rootProject.name = 'AllTube'
-include ':app'
+include ':app', ':sabr'
 
 // MediaServiceCore + SharedModules als Submodule (siehe ADR-0001)
 gradle.ext.sharedModulesRoot = new File(settingsDir, 'SharedModules')

@@ -2,11 +2,16 @@ package de.ranger.alltube.nachweis
 
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.dash.manifest.DashManifestParser
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.upstream.BandwidthMeter
+import com.newtube.sabr.SabrMediaSource
+import com.newtube.sabr.SabrStreamInfo
 import de.ranger.alltube.quelle.youtube.Antwort
 import de.ranger.alltube.quelle.youtube.Formatangabe
 
@@ -44,4 +49,23 @@ internal fun mpd(dauerMs: Long, formate: List<Formatangabe>): String = buildStri
         append("</SegmentBase></Representation></AdaptationSet>")
     }
     append("</Period></MPD>")
+}
+
+/** Bild und Ton über SABR; null, wenn der Client keine SABR-Sitzung anbietet. */
+@OptIn(UnstableApi::class)
+fun sabr(a: Antwort, maxHoehe: Int, http: DataSource.Factory, bandbreite: BandwidthMeter): MediaSource? {
+    if (a.sabrUrl == null || a.sabrKonfig == null) return null
+    val bild = a.formate.bestesBild(maxHoehe) ?: return null
+    val ton = a.formate.besterTon() ?: return null
+    val spuren = listOf(bild, ton).map { SabrStreamInfo.Track(it.alsMedia3(), it.lmt, it.xtags, it.tonspurId, it.drc) }
+    val info = SabrStreamInfo(a.videoId, a.dauerMs * 1000, a.sabrUrl, a.sabrKonfig, a.clientName, a.clientVersion, a.osName, a.osVersion, spuren, a.poToken)
+    return SabrMediaSource(info, http, bandbreite)
+}
+
+@OptIn(UnstableApi::class)
+private fun Formatangabe.alsMedia3(): Format {
+    val codecs = mime.substringAfter("codecs=\"", "").substringBefore('"')
+    return Format.Builder().setId(itag.toString()).setContainerMimeType(mime.substringBefore(';'))
+        .setSampleMimeType(MimeTypes.getMediaMimeType(codecs)).setCodecs(codecs).setAverageBitrate(bitrate).setLanguage(sprache)
+        .apply { if (!ton) setWidth(breite).setHeight(hoehe).setFrameRate(fps.toFloat()) }.build()
 }

@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":youtubeapi"))
     implementation(project(":mediaserviceinterfaces"))
     implementation(project(":sharedutils"))
+    implementation(project(":sabr"))
     implementation(libs.coroutines.android)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.dash)

@@ -55,6 +55,6 @@ final class YtBruecke {
         long dauerMs = d == null ? 0 : Math.max(0, Helpers.parseLong(d.getLengthSeconds())) * 1000;
         return new Antwort(client, info.getPlayabilityReason(), !info.isUnplayable(), dauerMs, info.isLive(), formate,
                 info.getHlsManifestUrl(), info.getServerAbrStreamingUrl(), info.getVideoPlaybackUstreamerConfig(), info.getPoToken(),
-                c.getClientName(), c.getClientVersion(), c.getUserAgent());
+                c.getClientName(), c.getClientVersion(), c.getUserAgent(), c.getOsName(), c.getOsVersion(), videoId);
     }
 }
