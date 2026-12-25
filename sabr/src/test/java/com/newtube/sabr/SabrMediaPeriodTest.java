@@ -150,6 +150,26 @@ public class SabrMediaPeriodTest {
         assertEquals("no_media_progress", period.fatal.reason);
     }
 
+    /** Eine langsame, aber stetige Antwort darf länger als 20 s dauern. */
+    @Test public void aSlowButSteadyResponseIsNotATimeout() throws Exception {
+        SabrFixtures fixture = fixture(false);
+        SabrStreamInfo audioOnly = new SabrStreamInfo(SabrFixtures.VIDEO, fixture.info.durationUs, SabrFixtures.ENDPOINT, "AA",
+                "TVHTML5", "fixture", null, null, List.of(fixture.info.tracks.get(1)), null);
+        fixture.maxRead = 64;
+        fixture.msPerRead = 3_000;
+        period = new SabrMediaSource.VodPeriod(audioOnly, fixture,
+                new DefaultBandwidthMeter.Builder(RuntimeEnvironment.getApplication()).build(),
+                new DefaultAllocator(true, C.DEFAULT_BUFFER_SEGMENT_SIZE),
+                new MediaSourceEventListener.EventDispatcher(), PlayerId.UNSET);
+        SabrMediaSource.TrackStream stream = new SabrMediaSource.TrackStream(period,
+                new FixedTrackSelection(period.groups.get(0), 0), 0);
+        period.streams.add(stream);
+        assertTrue(stream.start(loading()));
+        await(() -> period.fatal != null || !stream.loader.isLoading());
+        assertNull(failure(), period.fatal);
+        assertTrue(stream.state.initialized);
+    }
+
     @Test public void httpDenialIsTerminalAndCancelsTheOtherTrackWithoutRetry() throws Exception {
         SabrFixtures fixture = fixture(false);
         fixture.status = 403;

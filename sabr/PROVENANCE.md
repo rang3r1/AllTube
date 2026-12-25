@@ -10,6 +10,7 @@ Kopie des Moduls `sabr-media3` aus NewTube (https://github.com/aleixrodriala/new
 - Eine Ausnahme beim Schließen einer laufenden Verbindung beendet die App nicht mehr
 - Umleitungen auf einen anderen Medienserver werden befolgt statt die Wiedergabe zu beenden
 - Antworten über 16 MB enden am nächsten Segmentende statt bei 32 MB mit einem Fehler
+- Das Zeitlimit von 20 s gilt für Stillstand, nicht für die ganze Antwort
 - `SabrSubtitleSourceFactory` entfällt
 
 Der folgende Text stammt aus NewTube und beschreibt den dortigen Stand.

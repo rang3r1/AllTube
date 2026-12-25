@@ -32,8 +32,18 @@ Emulator, doppeltes Tempo, nach der Korrektur für Umleitungen und Antworten üb
 | normal | ok | ok | – |
 | hdr | zu langsam, bei normalem Tempo ok | zu langsam | zu langsam |
 
-Beim HDR-Video kommt auch der direkte Weg im Emulator nicht mit, es liegt also nicht an SABR. Vor der Korrektur scheiterte SABR über WEB auf einem
-Pixel 7 bei allen drei Videos (`response_limit`, `server_redirect`), direkt lief das HDR-Video dort in 4K mit doppeltem Tempo. Nach der Korrektur
-auf dem Handy noch nicht gemessen.
+Beim HDR-Video kommt auch der direkte Weg im Emulator nicht mit, es liegt also nicht an SABR.
 
-Ungeprüft: langsame Verbindungen. Eine Antwort, die länger als 20 s lädt, beendet die Wiedergabe derzeit mit einem Fehler.
+## Pixel 7, 4K, normales Tempo
+
+| Video | SABR WEB, ohne Konto | TV_DOWNGRADED direkt, ohne Konto |
+|---|---|---|
+| 4k60 | ok, 0,9 s, 0 von 6474 Bildern ausgelassen | ok, 0,7 s, 0 von 6467 ausgelassen |
+| normal | ok, 0,6 s, 0 ausgelassen | – |
+| hdr | ok, 0,7 s, 0 von 6485 ausgelassen | ok, 1,6 s (doppeltes Tempo, Bilder nicht gezählt) |
+
+Vorher brach SABR dort ab. Behoben: Umleitungen auf einen anderen Medienserver (nur im Test nachgestellt, live nicht wieder aufgetreten) und zu
+große Antworten. Auf schnellen Leitungen verschachtelt YouTube fremde Tonsegmente in die Bildantwort, diese dürfen das Aufteilen nicht blockieren.
+
+Ungeprüft: echte langsame Verbindungen. Das Zeitlimit von 20 s gilt nur noch für Stillstand, belegt durch einen Test mit simulierter Uhr. Die 6 bis
+7 s Startzeit über WEB traten nur im Emulator auf; dort schickt YouTube zuerst Antworten ohne Medien.

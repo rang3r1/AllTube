@@ -322,7 +322,10 @@ final class SabrProtocol {
                         if (!result.initialized) throw new SabrException("media_before_initialization");
                         addCompletedRange(header.metadata);
                         completedSegments++;
-                        if (wireBytes >= ENOUGH_RESPONSE_BYTES && headers.isEmpty()) cleanEof = true;
+                        // Offene fremde Segmente zählen nicht, ihre Bytes werden ohnehin verworfen
+                        if (wireBytes >= ENOUGH_RESPONSE_BYTES && headers.values().stream().noneMatch(open -> open.own)) {
+                            cleanEof = true;
+                        }
                     }
                     break;
                 }

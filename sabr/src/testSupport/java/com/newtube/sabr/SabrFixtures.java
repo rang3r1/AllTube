@@ -47,6 +47,8 @@ public final class SabrFixtures implements DataSource.Factory {
     public volatile int maxRead = 8192;
     public volatile boolean blockReads;
     public volatile boolean throwOnClose;
+    /** Langsame Leitung: so lange dauert jeder Lesevorgang nach der (simulierten) Uhr. */
+    public volatile long msPerRead;
     public volatile String redirectTo;
     public volatile boolean redirectAlways;
     /**
@@ -142,6 +144,7 @@ public final class SabrFixtures implements DataSource.Factory {
                     try { Thread.sleep(5); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new IOException("canceled"); }
                 }
                 if (closed) throw new IOException("closed");
+                if (msPerRead > 0) android.os.SystemClock.sleep(msPerRead);
                 int count = body.read(data, offset, Math.min(length, maxRead));
                 if (count > 0) bytesRead.addAndGet(count);
                 return count;

@@ -460,7 +460,6 @@ public final class SabrMediaSource extends BaseMediaSource {
             if (canceled) return;
             DataSource source = owner.period.transport.createDataSource();
             activeTransport = source;
-            long deadline = SystemClock.elapsedRealtime() + 20_000;
             try {
                 if (canceled) return;
                 source.open(request);
@@ -475,6 +474,8 @@ public final class SabrMediaSource extends BaseMediaSource {
                 }
                 InputStream input = new InputStream() {
                     final byte[] one = new byte[1];
+                    // Begrenzt den Stillstand, nicht die ganze Antwort: langsame Leitungen brauchen länger
+                    long deadline = SystemClock.elapsedRealtime() + 20_000;
                     @Override public int read() throws IOException {
                         int count = read(one, 0, 1);
                         return count == -1 ? -1 : one[0] & 255;
@@ -482,7 +483,9 @@ public final class SabrMediaSource extends BaseMediaSource {
                     @Override public int read(byte[] data, int offset, int length) throws IOException {
                         if (canceled) throw new SabrException("canceled");
                         if (SystemClock.elapsedRealtime() >= deadline) throw new SabrException("response_timeout");
-                        return source.read(data, offset, length);
+                        int count = source.read(data, offset, length);
+                        if (count > 0) deadline = SystemClock.elapsedRealtime() + 20_000;
+                        return count;
                     }
                 };
                 response = new SabrProtocol.ResponseInput(input, owner.period.info, track, before);

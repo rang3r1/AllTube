@@ -102,12 +102,12 @@ mergebar zu bleiben.
 
 Reihenfolge der Wege, jeweils mit Sperrzeit und Fehlerklassen nach dem Muster der `Wegwahl` aus der Musik-App:
 
-1. direkte URLs über den besten angemeldeten TV-Client
-2. SABR mit PoToken über `:sabr`
-3. übrige direkte Clients
+1. direkte URLs über `TV_DOWNGRADED` (DASH)
+2. SABR über `TV`, nur mit Konto
+3. SABR über `WEB`
 4. HLS (Livestreams)
 
-M0 darf die Reihenfolge 1/2 umdrehen. Codes: 403 mit abgelaufener URL löst auf demselben Weg neu auf; 403 mit frischer URL sperrt den
+Gemessen in M0, Begründung in `docs/adr/0001-wiedergabewege.md`. Codes: 403 mit abgelaufener URL löst auf demselben Weg neu auf; 403 mit frischer URL sperrt den
 Weg; „Titel nicht verfügbar“ sperrt keinen Weg. Jeder Versuch steht in der Diagnose (Weg, Grund, Code, ohne URLs und Token).
 
 `:sabr` ist eine Kopie mit Herkunftsvermerk (NewTube-Commit, MIT und Apache 2.0). Fixes aus SmartTubes SABR-Modul übernehmen wir
@@ -190,7 +190,7 @@ das Video zu starten.
 ```
 
 - **Leeres Feld:** letzte Suchen (einzeln entfernbar) und gemerkte Suchen. **Beim Tippen:** Vorschläge, Pfeil übernimmt den Text.
-- **Filterblatt:** Sortierung (Relevanz, Datum, Aufrufe, Bewertung) · Art (Video, Kanal, Playlist, Film) · Datum (Stunde bis Jahr) · Dauer (unter 4, 4 bis 20,
+- **Filterblatt:** Sortierung (Relevanz, Aufrufe) · Art (Video, Kanal, Playlist) · Datum (heute, Woche, Monat, Jahr) · Dauer (unter 4, 4 bis 20,
   über 20 Min.) · Merkmale (Live, HD, 4K, HDR, Untertitel; mehrere zugleich).
 - **Eigene Filter in der App:** gesehene Videos ausblenden, Shorts ausblenden, Kanal ausblenden. Bleiben dadurch zu wenige Treffer, lädt die Liste nach
   (höchstens drei Seiten) und nennt die Zahl der ausgeblendeten.
@@ -204,7 +204,7 @@ zusammen mit Dauer und Sortierung (nach Datum, Aufrufen oder Bewertung) enthält
 **Entscheidung:** AllTube baut den Filterwert selbst (eine kleine Protobuf-Nachricht: Sortierung, Datum, Art, Dauer, Merkmale) und stellt die Suche über die
 Brücke mit den vorhandenen Bausteinen von MediaServiceCore. Die Submodule bleiben unverändert. Prüfung: JVM-Tests gegen die korrekten
 Tabelleneinträge und ein Live-Test, der je Filter das Ergebnis kontrolliert (Dauer, Alter, Art der Treffer). Was YouTube nicht mehr beachtet,
-bietet die App nicht an.
+bietet die App nicht an (`docs/adr/0002-suchfilter.md`).
 
 ### 5.4 Anpassbares Menü
 

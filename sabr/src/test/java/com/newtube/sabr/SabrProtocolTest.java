@@ -283,6 +283,17 @@ public class SabrProtocolTest {
         assertEquals(2_000_000, response.result.endUs);
     }
 
+    /** Auf schnellen Leitungen ist am Ende jedes Bildsegments noch ein mitgeliefertes Tonsegment offen (Pixel 7, 25.12.2026). */
+    @Test public void anOpenForeignSegmentDoesNotKeepAHugeResponseGoing() throws Exception {
+        byte[] big = new byte[17 * 1024 * 1024];
+        byte[] foreignHeader = part(UMPPartId.MEDIA_HEADER, MediaHeader.newBuilder().setHeaderId(9).setVideoId(VIDEO)
+                .setFormatId(track.identity.toBuilder().setItag(251)).setSequenceNumber(1).setContentLength(100).build().toByteArray());
+        SabrProtocol.ResponseInput response = read(concat(declaration(track), segment(track, 1, true, 0, 0, new byte[]{1}),
+                foreignHeader, segment(track, 2, false, 0, 2000, big), segment(track, 3, false, 2000, 2000, big)), state());
+        assertTrue(response.cleanEof);
+        assertEquals(1, response.completedSegments);
+    }
+
     @Test public void redirectsOutsideTheMediaServiceReloadsAndServerErrorsAreTerminal() {
         fails("server_redirect", part(UMPPartId.SABR_REDIRECT, new byte[0]));
         fails("server_redirect", part(UMPPartId.SABR_REDIRECT, com.newtube.sabr.proto.videostreaming.SabrRedirect.newBuilder()

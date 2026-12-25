@@ -6,7 +6,7 @@ Stand 25.12.2026, Messwerte in `docs/messungen/`.
 Ohne Konto dieselbe Reihenfolge ohne `TV`. Scheitert ein Weg beim Laden oder Spielen, kommt der nächste an derselben Stelle.
 
 **Grund:** Das Kriterium aus dem Entwurf (11 von 12 über einen, 9 von 12 über einen zweiten, andersartigen Weg) ist mit 12 von 12 direkt und 12 von
-12 über SABR im Emulator erfüllt.
+12 über SABR im Emulator erfüllt. Auf einem Pixel 7 laufen beide Wege in 4K mit 60 Bildern ohne ausgelassenes Bild.
 
 **Verworfen**
 - SmartTubes ExoPlayer-Module: nicht nötig, alter Stand, an Views gebunden.
