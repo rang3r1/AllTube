@@ -4,6 +4,7 @@ import com.liskovsoft.mediaserviceinterfaces.oauth.Account
 import com.liskovsoft.youtubeapi.auth.V2.AuthService
 import com.liskovsoft.youtubeapi.service.YouTubeSignInService
 import com.liskovsoft.youtubeapi.service.internal.YouTubeAccountManager
+import de.ranger.alltube.quelle.Art
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +30,19 @@ object YtZugang {
 
     /** [client] ist der Name eines Clients in MediaServiceCore; null, wenn YouTube nicht antwortet. */
     suspend fun laden(client: String, videoId: String): Antwort? = aufruf { YtBruecke.laden(client, videoId) }
+
+    /** [params] aus Suchfilter.alsParams. */
+    suspend fun suche(text: String, params: String?): List<Treffer> = aufruf {
+        YtBruecke.suche(text, params).flatMap { it.mediaItems.orEmpty() }.filterNotNull().map { m ->
+            // m.type ist bei Suchtreffern nicht gesetzt, die Kennungen sind es
+            val art = when {
+                m.videoId != null -> Art.VIDEO
+                m.channelId?.startsWith("UC") == true -> Art.KANAL
+                else -> Art.PLAYLIST
+            }
+            Treffer(m.videoId, art, m.title.orEmpty(), maxOf(0, m.durationMs), m.secondTitle?.toString().orEmpty(), m.isLive)
+        }
+    }
 
     suspend fun istAngemeldet(): Boolean = aufruf { konten(); anmeldung.isSigned }
 

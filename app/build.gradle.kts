@@ -39,6 +39,8 @@ dependencies {
     implementation(libs.media3.datasource)
     implementation(libs.rxjava2) // Rückgabetyp der MediaServiceCore-Schnittstellen
 
+    implementation("com.squareup.retrofit2:retrofit:2.5.0") // Rückgabetyp der Suche, Fassung wie in SharedModules
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(libs.test.ext.junit)

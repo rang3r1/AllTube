@@ -1,5 +1,10 @@
 package de.ranger.alltube.quelle.youtube
 
+import de.ranger.alltube.quelle.Art
+
+/** Ein Suchtreffer; [zusatz] ist YouTubes Unterzeile, etwa Aufrufe und Alter. */
+data class Treffer(val videoId: String?, val art: Art?, val titel: String, val dauerMs: Long, val zusatz: String, val live: Boolean)
+
 /** Ein Format eines Videos; [url] fehlt, wenn YouTube es nur über SABR ausliefert. */
 data class Formatangabe(
     val itag: Int, val mime: String, val url: String?, val bitrate: Int, val breite: Int, val hoehe: Int, val fps: Int,

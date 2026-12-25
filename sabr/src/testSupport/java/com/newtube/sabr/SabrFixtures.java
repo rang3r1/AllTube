@@ -46,6 +46,7 @@ public final class SabrFixtures implements DataSource.Factory {
     public volatile int status = 200;
     public volatile int maxRead = 8192;
     public volatile boolean blockReads;
+    public volatile boolean throwOnClose;
     /**
      * Server-side pacing: refuse to deliver more than this far ahead of the request's playhead,
      * answering with control parts and no media. Real YouTube does exactly this at roughly thirty
@@ -143,6 +144,7 @@ public final class SabrFixtures implements DataSource.Factory {
             @Override public void close() {
                 if (!closed && opened) closedCount.incrementAndGet();
                 closed = true;
+                if (throwOnClose) throw new IllegalStateException("Unbalanced enter/exit");
             }
             @Override public Uri getUri() { return Uri.parse(ENDPOINT); }
             @Override public Map<String, List<String>> getResponseHeaders() {

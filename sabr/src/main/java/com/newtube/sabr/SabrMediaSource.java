@@ -447,7 +447,8 @@ public final class SabrMediaSource extends BaseMediaSource {
             canceled = true;
             DataSource source = activeTransport;
             if (source != null) {
-                try { source.close(); } catch (IOException ignored) { }
+                // RuntimeException: Androids HTTP-Stapel wirft „Unbalanced enter/exit“, wenn gerade ein anderer Thread liest
+                try { source.close(); } catch (IOException | RuntimeException ignored) { }
             }
         }
 
@@ -510,7 +511,8 @@ public final class SabrMediaSource extends BaseMediaSource {
                 throw new SabrException("io_or_container_" + failure.getClass().getSimpleName());
             } finally {
                 activeTransport = null;
-                try { source.close(); } catch (IOException ignored) { }
+                // RuntimeException: Androids HTTP-Stapel wirft „Unbalanced enter/exit“, wenn gerade ein anderer Thread liest
+                try { source.close(); } catch (IOException | RuntimeException ignored) { }
             }
         }
 

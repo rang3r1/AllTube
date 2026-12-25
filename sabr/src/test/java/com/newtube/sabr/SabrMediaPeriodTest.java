@@ -114,6 +114,22 @@ public class SabrMediaPeriodTest {
         assertEquals(0, fixture.mediaRequests());
     }
 
+    /** Androids HTTP-Stapel wirft „Unbalanced enter/exit“, wenn close() eine laufende Leseoperation trifft; das darf die App nicht beenden. */
+    @Test public void aTransportThatThrowsOnConcurrentCloseDoesNotCrash() throws Exception {
+        SabrFixtures fixture = fixture(false);
+        fixture.blockReads = true;
+        fixture.throwOnClose = true;
+        start(fixture);
+        await(() -> fixture.openCount.get() == 2);
+        position = 8_000_000;
+        period.seekToUs(position);
+        fixture.blockReads = false;
+        fixture.throwOnClose = false;
+        period.continueLoading(loading());
+        await(() -> period.fatal != null || period.getNextLoadPositionUs() == C.TIME_END_OF_SOURCE);
+        assertNull(failure(), period.fatal);
+    }
+
     @Test public void httpDenialIsTerminalAndCancelsTheOtherTrackWithoutRetry() throws Exception {
         SabrFixtures fixture = fixture(false);
         fixture.status = 403;

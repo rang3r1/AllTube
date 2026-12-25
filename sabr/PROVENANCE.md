@@ -6,6 +6,8 @@ Kopie des Moduls `sabr-media3` aus NewTube (https://github.com/aleixrodriala/new
 Änderungen in AllTube:
 - PoToken in der Anfrage (`StreamerContext.po_token`), Parameter `poToken` in `SabrStreamInfo`
 - Media3 1.11.1, `protoc` auch für Windows, Testdateien im Modul
+- Unbekannte Protokollteile werden übersprungen statt die Wiedergabe zu beenden
+- Eine Ausnahme beim Schließen einer laufenden Verbindung beendet die App nicht mehr
 - `SabrSubtitleSourceFactory` entfällt
 
 Der folgende Text stammt aus NewTube und beschreibt den dortigen Stand.

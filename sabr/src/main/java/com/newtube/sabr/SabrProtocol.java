@@ -385,7 +385,9 @@ final class SabrProtocol {
                     part.skip();
                     break;
                 default:
-                    throw new SabrException("unsupported_part");
+                    // YouTube ergänzt laufend neue Teile; SmartTube überspringt sie ebenso
+                    part.skip();
+                    break;
             }
         }
 

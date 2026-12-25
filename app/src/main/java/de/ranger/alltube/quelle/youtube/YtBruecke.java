@@ -3,14 +3,25 @@ package de.ranger.alltube.quelle.youtube;
 import com.liskovsoft.mediaserviceinterfaces.ContentService;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.sharedutils.helpers.Helpers;
+import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper;
+import com.liskovsoft.youtubeapi.app.AppService;
 import com.liskovsoft.youtubeapi.common.helpers.AppClient;
+import com.liskovsoft.youtubeapi.common.helpers.PostDataHelper;
+import com.liskovsoft.youtubeapi.common.models.impl.mediagroup.SearchSectionMediaGroup;
+import com.liskovsoft.youtubeapi.search.v2.SearchApi;
+import com.liskovsoft.youtubeapi.search.v2.gen.SearchResult;
+import com.liskovsoft.youtubeapi.search.v2.gen.SearchResultHelperKt;
+import com.liskovsoft.youtubeapi.search.v2.gen.SearchSection;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService;
 import com.liskovsoft.youtubeapi.videoinfo.models.VideoDetails;
 import com.liskovsoft.youtubeapi.videoinfo.models.VideoInfo;
 import com.liskovsoft.youtubeapi.videoinfo.models.formats.AdaptiveVideoFormat;
 
+import org.json.JSONObject;
+
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -31,6 +42,23 @@ final class YtBruecke {
         int n = 0;
         if (gruppen != null) for (MediaGroup g : gruppen) if (g != null && g.getMediaItems() != null) n += g.getMediaItems().size();
         return n;
+    }
+
+    private static SearchApi suchApi;
+
+    /**
+     * Wie SearchService2.getSearch, aber mit eigenem {@code params}: Der Weg über SearchOptions lässt die meisten
+     * Filterkombinationen ohne Hinweis fallen.
+     */
+    static List<MediaGroup> suche(String text, String params) {
+        if (suchApi == null) suchApi = RetrofitHelper.create(SearchApi.class);
+        String anfrage = "\"query\":" + JSONObject.quote(text) + (params == null ? "" : ",\"params\":\"" + params + "\"");
+        SearchResult r = RetrofitHelper.get(suchApi.getSearchResult(PostDataHelper.createQueryTV(anfrage), AppService.instance().getVisitorData()));
+        List<SearchSection> abschnitte = r == null ? null : SearchResultHelperKt.getSections(r);
+        if (abschnitte == null) return Collections.emptyList();
+        List<MediaGroup> gruppen = new ArrayList<>();
+        for (SearchSection s : abschnitte) if (s != null) gruppen.add(new SearchSectionMediaGroup(s));
+        return gruppen;
     }
 
     /**

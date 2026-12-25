@@ -313,7 +313,13 @@ public class SabrProtocolTest {
         assertFalse(discard.result.contexts.containsKey(8));
     }
 
-    @Test public void unknownPartIsNotSilentlyConvertedToEndOfStream() { fails("unsupported_part", part(119, new byte[0])); }
+    /** YouTube ergänzt laufend neue Teile; wie SmartTube überspringen, die Medien danach müssen ankommen. */
+    @Test public void unknownPartIsSkippedAndFollowingMediaIsDelivered() throws Exception {
+        SabrProtocol.ResponseInput response = read(concat(declaration(track), part(119, new byte[]{9, 9}),
+                segment(track, 1, true, 0, 0, new byte[]{1}), segment(track, 2, false, 0, 2000, new byte[]{2, 3})), state());
+        assertEquals(1, response.completedSegments);
+        assertTrue(response.cleanEof);
+    }
 
     @Test public void requestNumberingPreservesAllOtherEncodedQueryBytes() {
         android.net.Uri endpoint = android.net.Uri.parse("https://fixture.googlevideo.com/videoplayback?"
