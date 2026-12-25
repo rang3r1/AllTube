@@ -33,7 +33,7 @@
     <string name="hilfe_leiste_titel">Customise menu</string>
     <string name="hilfe_leiste">Hold the bar at the bottom or tap “Customise menu” under “More”. Five slots are yours to fill, everything else is under “More”.</string>
     <string name="hilfe_player_titel">Video controls</string>
-    <string name="hilfe_player">Double-tap left or right to skip. Hold to play at double speed. Swipe up for full screen, down to shrink. In full screen, swipe up or down on the left for brightness and on the right for volume. Hold a button below the video to customise the buttons.</string>
+    <string name="hilfe_player">Double-tap left or right to skip. Hold to play at double speed. Swipe up for full screen, down to shrink. In full screen, swipe up or down on the left for brightness and on the right for volume. While seeking you see the frame and chapter; drag back to where you started and the video stays put. Hold a button below the video to customise the buttons.</string>
     <string name="hilfe_lieblinge">Tap the star on a channel. Its new videos then appear at the top of Home, and you can get a notification. If you are signed in, the channel is also subscribed.</string>
     <string name="hilfe_meldungen">The app checks for new videos about once an hour. In Settings you choose favourites only, all subscriptions or off.</string>
     <string name="hilfe_sprache">German and English videos stay in the original. For all others the app uses the English audio track, or else English subtitles, if YouTube offers them for that video. Change the languages in Settings, or for a single video under “Language”.</string>
@@ -190,7 +190,6 @@
     <string name="loesen">Unpin</string>
     <string name="mag">Like</string>
     <string name="mag_nicht">Dislike</string>
-    <string name="mag_nicht_zahl">about %s dislikes</string>
     <string name="mediathek_konto">Sign in to see your playlists.</string>
     <string name="mehr_laden">Load more</string>
     <string name="merken">Save</string>
@@ -322,6 +321,15 @@
     <string name="youtube_konto">YouTube account</string>
     <string name="zielsprache">Translate to</string>
     <string name="zum_kanal">Go to %s</string>
+    <string name="abo_beenden">Unsubscribe</string>
+    <string name="alle_anzeigen">Show all</string>
+    <string name="hilfe_kapitel">Tap a chapter below the video to jump to it. “Show all” or the chapter name on the video opens the full list, next to the video in full screen. Chapters only exist if the channel added them or YouTube detected them.</string>
+    <string name="laenge_min">%s min</string>
+    <string name="mehr_dazu">…more</string>
+    <string name="nochmal">Retry</string>
+    <string name="spulen_abbrechen">Release to cancel</string>
+    <string name="timer_kurz">Timer</string>
+    <string name="von_anzahl">%1$d of %2$d</string>
     <plurals name="neue_videos">
         <item quantity="one">%d new video</item>
         <item quantity="other">%d new videos</item>

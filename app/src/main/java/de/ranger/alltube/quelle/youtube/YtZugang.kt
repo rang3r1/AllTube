@@ -159,7 +159,7 @@ object YtZugang : Videoquelle {
         Details(
             m.title.oderNull(), m.author.oderNull(), m.channelId.oderNull(), m.authorImageUrl.oderNull(), m.subscriberCount.oderNull(), m.viewCount.oderNull(),
             m.publishedDate.oderNull(), m.likeCount.oderNull(), m.description.oderNull(),
-            m.chapters.orEmpty().filterNotNull().map { Kapitel(it.title.orEmpty(), it.startTimeMs) },
+            m.chapters.orEmpty().filterNotNull().map { Kapitel(it.title.orEmpty(), it.startTimeMs, it.cardImageUrl.oderNull()) },
             liste(m.suggestions).videos.filter { it.id != id }, m.isSubscribed,
             when (m.likeStatus) { MediaItemMetadata.LIKE_STATUS_LIKE -> Bewertung.MAG; MediaItemMetadata.LIKE_STATUS_DISLIKE -> Bewertung.MAG_NICHT; else -> Bewertung.KEINE },
             m.commentsKey.oderNull(), m.liveChatKey.oderNull(), m.notificationStates.orEmpty().filterNotNull().map { Glocke(it.title.orEmpty(), it.isSelected, it) },

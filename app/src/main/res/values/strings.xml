@@ -33,7 +33,7 @@
     <string name="hilfe_leiste_titel">Menü anpassen</string>
     <string name="hilfe_leiste">Halte die Leiste unten gedrückt oder tippe unter „Mehr“ auf „Menü anpassen“. Fünf Plätze sind frei belegbar, alles andere steht unter „Mehr“.</string>
     <string name="hilfe_player_titel">Video bedienen</string>
-    <string name="hilfe_player">Doppeltipp links oder rechts springt. Gedrückt halten spielt doppelt so schnell. Nach oben wischen öffnet das Vollbild, nach unten verkleinert. Im Vollbild regelt senkrechtes Wischen links die Helligkeit und rechts die Lautstärke. Halte einen Knopf unter dem Video gedrückt, um die Knöpfe anzupassen.</string>
+    <string name="hilfe_player">Doppeltipp links oder rechts springt. Gedrückt halten spielt doppelt so schnell. Nach oben wischen öffnet das Vollbild, nach unten verkleinert. Im Vollbild regelt senkrechtes Wischen links die Helligkeit und rechts die Lautstärke. Beim Spulen siehst du Bild und Kapitel; ziehst du zurück zur Ausgangsstelle, bleibt das Video dort. Halte einen Knopf unter dem Video gedrückt, um die Knöpfe anzupassen.</string>
     <string name="hilfe_lieblinge">Tippe bei einem Kanal auf den Stern. Seine neuen Videos stehen dann oben auf Start, und du bekommst auf Wunsch eine Benachrichtigung. Bist du angemeldet, wird der Kanal auch abonniert.</string>
     <string name="hilfe_meldungen">Die App sieht etwa stündlich nach neuen Videos. In den Einstellungen wählst du nur Lieblinge, alle Abos oder aus.</string>
     <string name="hilfe_sprache">Deutsche und englische Videos bleiben im Original. Bei allen anderen nimmt die App den englischen Ton, sonst englische Untertitel, soweit YouTube sie für das Video anbietet. Sprachen und Ziel änderst du in den Einstellungen, für ein einzelnes Video über „Sprache“.</string>
@@ -190,7 +190,6 @@
     <string name="loesen">Lösen</string>
     <string name="mag">Mag ich</string>
     <string name="mag_nicht">Mag ich nicht</string>
-    <string name="mag_nicht_zahl">etwa %s Mag ich nicht</string>
     <string name="mediathek_konto">Melde dich an, um deine Playlists zu sehen.</string>
     <string name="mehr_laden">Mehr laden</string>
     <string name="merken">Merken</string>
@@ -322,6 +321,15 @@
     <string name="youtube_konto">YouTube-Konto</string>
     <string name="zielsprache">Übersetzen nach</string>
     <string name="zum_kanal">Zu %s</string>
+    <string name="abo_beenden">Abo beenden</string>
+    <string name="alle_anzeigen">Alle anzeigen</string>
+    <string name="hilfe_kapitel">Die Reihe unter dem Video springt per Tipp ins Kapitel. „Alle anzeigen“ oder der Kapitelname im Bild öffnet die ganze Liste, im Vollbild neben dem Video. Kapitel gibt es nur, wenn der Kanal sie angelegt hat oder YouTube welche erkennt.</string>
+    <string name="laenge_min">%s min</string>
+    <string name="mehr_dazu">…mehr</string>
+    <string name="nochmal">Nochmal</string>
+    <string name="spulen_abbrechen">Loslassen bricht ab</string>
+    <string name="timer_kurz">Timer</string>
+    <string name="von_anzahl">%1$d von %2$d</string>
     <plurals name="neue_videos">
         <item quantity="one">%d neues Video</item>
         <item quantity="other">%d neue Videos</item>

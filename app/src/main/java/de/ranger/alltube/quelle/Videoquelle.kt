@@ -26,7 +26,7 @@ class Liste(val eintraege: List<Eintrag>, val weiter: Any? = null) {
     val videos get() = eintraege.filterIsInstance<Video>()
 }
 
-data class Kapitel(val titel: String, val abMs: Long)
+data class Kapitel(val titel: String, val abMs: Long, val bildUrl: String? = null)
 enum class Bewertung { KEINE, MAG, MAG_NICHT }
 /** Glockenstufe eines Abos; [schluessel] gehört der Quelle. */
 class Glocke(val titel: String, val aktiv: Boolean, val schluessel: Any)

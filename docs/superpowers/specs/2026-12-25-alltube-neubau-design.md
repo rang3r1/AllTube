@@ -132,7 +132,7 @@ von Hand, wenn ein Live-Test rot wird oder ein Fehler auftritt. LibreTubes Umset
 
 ## 5. Oberfläche
 
-YouTube gibt Aufbau, Dichte und Gesten vor; Name, Symbol und Akzentfarbe (Petrol) sind eigen. Compose mit Material 3 Expressive
+YouTube gibt Aufbau, Dichte und Gesten vor; Name und Akzentfarbe (Petrol) sind eigen, das Symbol ist das vom bisherigen AllTube (weißes A auf rotem Feld). Compose mit Material 3 Expressive
 (Bewegung, Formen, Ladeanzeigen); Farben nach Hintergrundbild kommen später als Einstellung. Deutsch und Englisch,
 hell, dunkel oder nach System, Tablet zweispaltig. Runde Chips und Knöpfe sind hier erlaubt, weil YouTube sie so zeigt; Tippflächen
 bleiben ≥ 48 dp, Symbole beschriftet.
@@ -158,22 +158,34 @@ bleiben ≥ 48 dp, Symbole beschriftet.
  │                Video                 │
  └━━━━━━━━━━━━━━━●────────────────────────  Kapitel, SponsorBlock farbig
  Titel des Videos
- 1.234.567 Aufrufe · 22.12.2026 · #thema   ...mehr
- (o) Kanal  1,2 Mio. Abos    [Abonniert v]
- (Mag ich 45 T | Nicht 312) (Teilen) (Speichern) (Offline) (TV) >
- ┌ Kommentare 1.024 ────────────────────┐
+ 1,2 Mio. Aufrufe, 22.12.2026 ...mehr
+ (o) Kanal  1,2 Mio. Abos  (Stern) [Glocke Abonniert v]
+  Mag ich   Nicht   Offline   Merken   Teilen   Mehr      Symbol über Text, ohne Wischen
+  45 Tsd.    312
+ Kapitel  4 von 7                       Alle anzeigen
+ [Bild 3:35] [Bild 5:31, läuft] [Bild 8:38] >
+ ┌ Kommentare ──────────────────────────┐
  │ (o) Oberster Kommentar               │
  └──────────────────────────────────────┘
  Als Nächstes  (Alle)(Von diesem Kanal)
 ```
 
-Tipp auf die Infozeile öffnet das Beschreibungsblatt:
+**Nichts steht doppelt.** Zahlen zu Mag ich und Nicht stehen nur an den Daumen; Fernseher und Sprache nur im Bild, unter dem Video auf Wunsch über
+„Knöpfe anpassen“. In die Zeile passen fünf Felder plus „Mehr“ (die Daumen brauchen zwei), Überzähliges und Abgewähltes liegt unter „Mehr“.
+Beenden des Abos steckt im Menü des Abo-Knopfs.
+
+**Beschreibung, Kapitel und Kommentare** öffnen sich unter dem Video, das weiterläuft und zu sehen bleibt; „Zurück“ schließt zuerst sie.
+
+**Kapitel:** Die Reihe wandert mit, das laufende hat Rand und Fortschritt. „Alle anzeigen“ oder der Kapitelname im Bild öffnet die Liste mit Bild, Start und
+Länge, im Vollbild rechts neben dem Video. Beim Spulen erscheint der Kapitelname, an der Grenze vibriert es; zurück zur Ausgangsstelle gezogen bricht ab.
+Die Kurve der meistgesehenen Stellen lassen wir bewusst weg.
+
+Tipp auf Titel oder Infozeile öffnet die Beschreibung:
 
 | Block | Inhalt | Herkunft in MediaServiceCore |
 |---|---|---|
-| Kopf | genaue Aufrufe, Mag ich, Nicht (geschätzt), Datum | `MediaItemMetadata`, `DislikeData`, `MediaItemFormatInfo.getUploadDate` |
+| Kopf | Aufrufe, Datum | `MediaItemMetadata`, `DislikeData`, `MediaItemFormatInfo.getUploadDate` |
 | Beschreibung | Links, #Themen, @Kanäle und Zeitmarken antippbar | `getDescription` |
-| Kapitel | Bild, Titel, Zeit; Tipp springt | `getChapters` |
 | Kanal | Bild, Abos, Glocke, weitere Videos | `getSubscriberCount`, `getNotificationStates` |
 | SponsorBlock | Abschnitte mit Art und Länge | `getSponsorSegments` |
 | Technik | Auflösung, Codec, Bildrate, HDR, Tonspuren, Untertitel, Hinweis auf bezahlte Werbung | `MediaItemFormatInfo` |

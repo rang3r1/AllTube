@@ -68,6 +68,10 @@ fun Blaetter(s: Steuerung) {
         Blatt.Menue -> Menueblatt(s, zu)
         Blatt.Chips -> Rahmen(stringResource(R.string.chips_anpassen), zu) { Reihenfolge(Bereich.entries, s.einstellungen.chips) { s.einstellungen.chips = it } }
         Blatt.Knoepfe -> Rahmen(stringResource(R.string.knoepfe_anpassen), zu) { Reihenfolge(Knopf.entries, s.einstellungen.knoepfe) { s.einstellungen.knoepfe = it } }
+        is Blatt.Mehrknoepfe -> Rahmen(stringResource(R.string.mehr), zu) {
+            knopfreihe(s.einstellungen.knoepfe, b.video.live).second.forEach { k -> Zeile(k.symbol, stringResource(k.text), if (k == Knopf.TEMPO) tempoText(s.einstellungen.tempo) else "") { zu(); s.druecken(k, b.video) } }
+            Zeile(Symbol.STIFT, stringResource(R.string.knoepfe_anpassen)) { s.blatt = Blatt.Knoepfe }
+        }
         Blatt.Fernseher -> Fernsehblatt(s, zu)
         Blatt.Tempo -> Tempoblatt(s, zu)
         Blatt.Qualitaet -> Qualitaetsblatt(s, zu)

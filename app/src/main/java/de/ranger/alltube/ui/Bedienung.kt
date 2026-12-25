@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +27,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -55,7 +57,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -120,10 +125,12 @@ fun BildschirmAn(player: Player) {
 /** Was die Anzeige vom Player braucht, viermal je Sekunde gelesen. */
 data class Lauf(val ms: Long = 0, val dauerMs: Long = 0, val gepuffertMs: Long = 0, val spielt: Boolean = false)
 
+private fun Player.lauf() = Lauf(currentPosition, duration.coerceAtLeast(0), bufferedPosition, playWhenReady && playbackState != Player.STATE_ENDED)
+
 @Composable
 fun lauf(p: Player): Lauf {
-    var l by remember { mutableStateOf(Lauf()) }
-    LaunchedEffect(p) { while (true) { l = Lauf(p.currentPosition, p.duration.coerceAtLeast(0), p.bufferedPosition, p.playWhenReady && p.playbackState != Player.STATE_ENDED); delay(250) } }
+    var l by remember(p) { mutableStateOf(p.lauf()) }
+    LaunchedEffect(p) { while (true) { l = p.lauf(); delay(250) } }
     return l
 }
 
@@ -141,7 +148,7 @@ private fun Bildknopf(symbol: Symbol, text: String, modifier: Modifier = Modifie
 
 /** Player mit eigener Bedienung: Tippen zeigt sie, Doppeltipp springt, Halten spult doppelt so schnell, senkrecht wischen im Vollbild regelt Helligkeit und Ton. */
 @Composable
-fun Spielfeld(w: Wiedergabe, s: Steuerung, vollbild: Boolean, klein: () -> Unit, modifier: Modifier) {
+fun Spielfeld(w: Wiedergabe, s: Steuerung, vollbild: Boolean, klein: () -> Unit, modifier: Modifier, kapitelZeigen: () -> Unit) {
     val p = s.spieler.player
     val l = lauf(p)
     val details by s.spieler.details.collectAsStateWithLifecycle()
@@ -220,7 +227,7 @@ fun Spielfeld(w: Wiedergabe, s: Steuerung, vollbild: Boolean, klein: () -> Unit,
                     Bildknopf(Symbol.KLEINBILD, stringResource(R.string.bild_in_bild), klick = klein)
                     Bildknopf(Symbol.EINSTELLUNGEN, stringResource(R.string.qualitaet)) { s.blatt = Blatt.Qualitaet }
                 }
-                if (!w.laedt) Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(24.dp), Alignment.CenterVertically) {
+                if (!w.laedt && !zieht) Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(24.dp), Alignment.CenterVertically) {
                     Bildknopf(Symbol.RUECK, stringResource(R.string.voriges), Modifier.background(HALB, CircleShape), 28) { beruehrt++; s.spieler.zurueck() }
                     Bildknopf(if (l.spielt) Symbol.PAUSE else Symbol.SPIELEN, stringResource(if (l.spielt) R.string.pause else R.string.abspielen), Modifier.size(64.dp).background(HALB, CircleShape), 40) {
                         beruehrt++
@@ -229,13 +236,23 @@ fun Spielfeld(w: Wiedergabe, s: Steuerung, vollbild: Boolean, klein: () -> Unit,
                     Bildknopf(Symbol.VOR, schlange.naechstes?.let { stringResource(R.string.naechstes_ist, it.titel) } ?: stringResource(R.string.naechstes), Modifier.background(HALB, CircleShape), 28) { beruehrt++; s.spieler.weiter() }
                 }
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                    Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(start = 12.dp).alpha(if (zieht) 0f else 1f), verticalAlignment = Alignment.CenterVertically) {
                         if (w.video.live) Text(stringResource(R.string.live), color = Color.White, style = MaterialTheme.typography.labelLarge)
                         else {
                             Text("${dauer(l.ms)} / ${dauer(l.dauerMs)}", color = Color.White, style = MaterialTheme.typography.labelLarge)
-                            details?.kapitel?.lastOrNull { it.abMs <= l.ms }?.let { Text(it.titel, Modifier.weight(1f, false).padding(start = 12.dp), Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         }
-                        Spacer(Modifier.weight(.01f))
+                        Box(Modifier.weight(1f)) {
+                            if (!w.video.live) details?.kapitel?.let { k -> k.getOrNull(k.bei(l.ms)) }?.let {
+                                Row(
+                                    Modifier.padding(start = 8.dp).clickable(onClickLabel = stringResource(R.string.kapitel)) { beruehrt++; kapitelZeigen() }.minimumInteractiveComponentSize()
+                                        .background(Color.White.copy(alpha = .2f), RoundedCornerShape(8.dp)).padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(it.titel, Modifier.weight(1f, false), Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Icon(Symbol.WEITER.bild, null, Modifier.size(18.dp), Color.White)
+                                }
+                            }
+                        }
                         Bildknopf(if (vollbild) Symbol.VOLLBILD_AUS else Symbol.VOLLBILD, stringResource(if (vollbild) R.string.vollbild_aus else R.string.vollbild)) { s.vollbild(!vollbild) }
                     }
                     if (!w.video.live) Zeitleiste(l, details?.kapitel.orEmpty(), abschnitte, remember(w.antwort, l.dauerMs > 0) { Bildtafel.aus(w.antwort?.bildtafel, l.dauerMs) }, { zieht = it }) { p.seekTo(it) }
@@ -271,12 +288,16 @@ private fun Fehlerbild(fehler: NichtSpielbar, s: Steuerung) =
         }
     }
 
-/** Zeitleiste mit Kapitellücken und farbigen SponsorBlock-Abschnitten; beim Ziehen zeigt sie das Bild der Stelle. */
+/** Zeitleiste mit Kapitellücken und farbigen SponsorBlock-Abschnitten; beim Ziehen zeigt sie Bild und Kapitel der Stelle. Zurück zur Ausgangsstelle ziehen bricht ab. */
 @Composable
 fun Zeitleiste(l: Lauf, kapitel: List<Kapitel>, abschnitte: List<Abschnitt>, tafel: Bildtafel?, zieht: (Boolean) -> Unit = {}, springen: (Long) -> Unit) {
     var hand by remember { mutableStateOf<Float?>(null) }
     val dauerMs by rememberUpdatedState(l.dauerMs)
     val gehe by rememberUpdatedState(springen)
+    var abbruch by remember { mutableStateOf(false) }
+    val alle by rememberUpdatedState(kapitel)
+    val jetzt by rememberUpdatedState(if (l.dauerMs > 0) (l.ms.toFloat() / l.dauerMs).coerceIn(0f, 1f) else 0f)
+    val haptik by rememberUpdatedState(LocalHapticFeedback.current)
     val farbe = MaterialTheme.colorScheme.inversePrimary
     val name = stringResource(R.string.stelle)
     val anteil = hand ?: if (l.dauerMs > 0) (l.ms.toFloat() / l.dauerMs).coerceIn(0f, 1f) else 0f
@@ -284,9 +305,15 @@ fun Zeitleiste(l: Lauf, kapitel: List<Kapitel>, abschnitte: List<Abschnitt>, taf
         val breite = maxWidth
         hand?.let { h ->
             val ms = (h * dauerMs).toLong()
-            Column(Modifier.offset(x = (breite * h - 80.dp).coerceIn(0.dp, (breite - 160.dp).coerceAtLeast(0.dp)), y = (-116).dp).align(Alignment.TopStart).requiredSize(160.dp, 112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // Ohne eigene Höhe, sonst schiebt die Vorschau die Leiste unter dem Finger weg
+            Column(Modifier.align(Alignment.TopStart).offset(x = (breite * h - 80.dp).coerceIn(0.dp, (breite - 160.dp).coerceAtLeast(0.dp))).width(160.dp).height(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true), horizontalAlignment = Alignment.CenterHorizontally) {
                 tafel?.bei(ms)?.let { Kachelbild(it) }
-                Text(dauer(ms), Modifier.background(HALB, RoundedCornerShape(4.dp)).padding(horizontal = 6.dp), Color.White, style = MaterialTheme.typography.labelLarge)
+                val schild = Modifier.background(Color.Black.copy(alpha = .75f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp)
+                if (abbruch) Text(stringResource(R.string.spulen_abbrechen), schild, Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                else {
+                    kapitel.getOrNull(kapitel.bei(ms))?.let { Text(it.titel, schild, Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    Text(dauer(ms), schild, Color.White, style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
         Canvas(
@@ -300,13 +327,26 @@ fun Zeitleiste(l: Lauf, kapitel: List<Kapitel>, abschnitte: List<Abschnitt>, taf
                     val start = awaitFirstDown()
                     start.consume()
                     zieht(true)
-                    hand = (start.position.x / size.width).coerceIn(0f, 1f)
+                    val griff = Spulgriff(jetzt, 12.dp.toPx() / size.width)
+                    var bei: Int? = null
+                    fun nach(x: Float) {
+                        val h = (x / size.width).coerceIn(0f, 1f)
+                        hand = h
+                        val vorher = abbruch
+                        abbruch = griff.zieht(h)
+                        val k = alle.bei((h * dauerMs).toLong())
+                        if (abbruch && !vorher) haptik.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                        else if (bei != null && bei != k) haptik.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        bei = k
+                    }
+                    nach(start.position.x)
                     do {
                         val e = awaitPointerEvent()
-                        e.changes.first().let { hand = (it.position.x / size.width).coerceIn(0f, 1f); it.consume() }
+                        e.changes.first().let { nach(it.position.x); it.consume() }
                     } while (e.changes.any { it.pressed })
-                    hand?.let { if (dauerMs > 0) gehe((it * dauerMs).toLong()) }
+                    hand?.let { if (dauerMs > 0 && !abbruch) gehe((it * dauerMs).toLong()) }
                     hand = null
+                    abbruch = false
                     zieht(false)
                 }
             },
@@ -328,9 +368,8 @@ fun Zeitleiste(l: Lauf, kapitel: List<Kapitel>, abschnitte: List<Abschnitt>, taf
 
 /** Ein Bild aus dem Bogen: der ganze Bogen, so verschoben, dass nur die Kachel zu sehen ist. */
 @Composable
-private fun Kachelbild(k: Kachel) {
-    val b = 160.dp
-    val h = (160f * k.hoehe / k.breite).coerceAtMost(90f).dp
+fun Kachelbild(k: Kachel, b: Dp = 160.dp) {
+    val h = minOf(b * k.hoehe / k.breite, b * 9 / 16)
     Box(Modifier.size(b, h).clip(RoundedCornerShape(8.dp)).background(Color.Black).clipToBounds(), Alignment.TopStart) {
         AsyncImage(k.url, null, Modifier.align(Alignment.TopStart).offset(-b * k.spalte, -h * k.zeile).ueberstehend(b * k.spalten, h * k.zeilen), contentScale = ContentScale.FillBounds)
     }

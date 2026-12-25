@@ -19,6 +19,7 @@ enum class BeimVerlassen { BILD_IN_BILD, HINTERGRUND, PAUSE }
 enum class Meldewahl { AUS, LIEBLINGE, ALLE }
 /** Knöpfe unter dem Video. */
 enum class Knopf { MAG, OFFLINE, MERKEN, TEILEN, FERNSEHER, SPRACHE, TEMPO, TIMER }
+val KNOEPFE_AB_WERK = listOf(Knopf.MAG, Knopf.OFFLINE, Knopf.MERKEN, Knopf.TEILEN)
 
 private const val LETZTE_SUCHEN = 20
 
@@ -48,7 +49,7 @@ class Einstellungen(private val prefs: SharedPreferences) {
     /** Kanäle, Playlists und Suchen, die unter „Mehr“ stehen und in die Leiste passen. */
     var angeheftet by ziele("angeheftet", ::zieleAus)
     var chips by mehrere("chips", Bereich.entries.toList())
-    var knoepfe by mehrere("knoepfe", Knopf.entries.toList())
+    var knoepfe by mehrere("knoepfe", KNOEPFE_AB_WERK)
     var thema by wahl("thema", Thema.SYSTEM)
     var systemfarben by schalter("systemfarben", false)
 

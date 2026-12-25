@@ -70,6 +70,8 @@ sealed interface Blatt {
     data object Menue : Blatt
     data object Chips : Blatt
     data object Knoepfe : Blatt
+    /** Was in der Zeile unter dem Video keinen Platz hat. */
+    data class Mehrknoepfe(val video: Video) : Blatt
     data object Fernseher : Blatt
     data object Tempo : Blatt
     data object Qualitaet : Blatt
