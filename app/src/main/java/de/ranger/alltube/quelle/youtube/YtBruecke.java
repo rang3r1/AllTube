@@ -48,7 +48,7 @@ final class YtBruecke {
                 String url = f.getUrl();
                 formate.add(new Formatangabe(f.getITag(), f.getMimeType(), url == null || url.isEmpty() ? null : url, f.getBitrate(),
                         f.getWidth(), f.getHeight(), f.getFps(), Helpers.parseLong(f.getLastModified()), f.getXtags(),
-                        f.getAudioTrackId(), f.getLanguage(), f.isDrc()));
+                        f.getAudioTrackId(), f.getLanguage(), f.isDrc(), f.getInit(), f.getIndex()));
             }
         }
         VideoDetails d = info.getVideoDetails();

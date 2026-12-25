@@ -4,6 +4,8 @@ package de.ranger.alltube.quelle.youtube
 data class Formatangabe(
     val itag: Int, val mime: String, val url: String?, val bitrate: Int, val breite: Int, val hoehe: Int, val fps: Int,
     val lmt: Long, val xtags: String?, val tonspurId: String?, val sprache: String?, val drc: Boolean,
+    /** Bytebereiche „von-bis“ für Kopf und Index; ohne sie lässt sich nicht segmentweise laden. */
+    val init: String?, val index: String?,
 ) {
     val ton get() = mime.startsWith("audio/")
     /** Synchronisierte Fassungen; das Original trägt dieses Merkmal nicht. */

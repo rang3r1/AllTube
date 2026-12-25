@@ -34,6 +34,7 @@ dependencies {
     implementation(project(":sharedutils"))
     implementation(libs.coroutines.android)
     implementation(libs.media3.exoplayer)
+    implementation(libs.media3.exoplayer.dash)
     implementation(libs.media3.datasource)
     implementation(libs.rxjava2) // Rückgabetyp der MediaServiceCore-Schnittstellen
 
