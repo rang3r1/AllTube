@@ -26,6 +26,7 @@ import de.ranger.alltube.meldung.NeueVideos
 import de.ranger.alltube.ui.AllTubeOberflaeche
 import de.ranger.alltube.ui.AllTubeThema
 import de.ranger.alltube.ui.Steuerung
+import de.ranger.alltube.ui.inGang
 import de.ranger.alltube.wiedergabe.WiedergabeDienst
 
 class MainActivity : ComponentActivity() {
@@ -43,7 +44,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             AllTubeThema(app.einstellungen) {
                 val w by app.spieler.stand.collectAsStateWithLifecycle()
-                val bild = w != null && steuerung.gross && app.einstellungen.beimVerlassen == BeimVerlassen.BILD_IN_BILD
+                val bild = w != null && w?.fehler == null && steuerung.gross && inGang(app.spieler.player) && app.einstellungen.beimVerlassen == BeimVerlassen.BILD_IN_BILD
                 LaunchedEffect(bild) { if (kannKlein && Build.VERSION.SDK_INT >= 31) setPictureInPictureParams(bildparameter().setAutoEnterEnabled(bild).build()) }
                 AllTubeOberflaeche(steuerung, kleinesFenster) { klein() }
             }

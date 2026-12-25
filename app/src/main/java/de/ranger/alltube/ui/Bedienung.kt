@@ -122,6 +122,20 @@ fun BildschirmAn(player: Player) {
     }
 }
 
+/** Läuft oder lädt gerade; pausiert und zu Ende zählen nicht. */
+@Composable
+fun inGang(player: Player): Boolean {
+    fun stand() = player.playWhenReady && player.playbackState != Player.STATE_ENDED
+    var an by remember(player) { mutableStateOf(stand()) }
+    DisposableEffect(player) {
+        val l = object : Player.Listener { override fun onEvents(p: Player, events: Player.Events) { an = stand() } }
+        an = stand()
+        player.addListener(l)
+        onDispose { player.removeListener(l) }
+    }
+    return an
+}
+
 /** Was die Anzeige vom Player braucht, viermal je Sekunde gelesen. */
 data class Lauf(val ms: Long = 0, val dauerMs: Long = 0, val gepuffertMs: Long = 0, val spielt: Boolean = false)
 
