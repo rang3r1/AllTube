@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import de.ranger.alltube.R
+import de.ranger.alltube.daten.Ansicht
 import de.ranger.alltube.daten.Ziel
 import de.ranger.alltube.offline.Ladestand
 import de.ranger.alltube.quelle.Eintrag
@@ -106,7 +107,7 @@ fun titel(video: Video, s: Steuerung): String {
 
 /** [zeile]: Bild links statt oben, für dichte Listen. Langes Tippen und die drei Punkte öffnen dasselbe Blatt. */
 @Composable
-fun Videokarte(video: Video, s: Steuerung, zeile: Boolean = false, zusatz: String = video.zusatz, liste: Listenstand? = null, playlist: Playlist? = null, klick: () -> Unit = { s.spielen(video) }) {
+fun Videokarte(video: Video, s: Steuerung, zeile: Boolean = false, raster: Boolean = false, zusatz: String = video.zusatz, liste: Listenstand? = null, playlist: Playlist? = null, klick: () -> Unit = { s.spielen(video) }) {
     val auf = { s.blatt = Blatt.Aktionen(video, liste, playlist) }
     val m = Modifier.fillMaxWidth().combinedClickable(onLongClickLabel = stringResource(R.string.aktionen), onLongClick = auf, onClick = klick)
     val punkte = @Composable { IconButton(auf) { Symbolbild(Symbol.MENU, stringResource(R.string.aktionen_zu, video.titel), Modifier.size(20.dp)) } }
@@ -114,6 +115,10 @@ fun Videokarte(video: Video, s: Steuerung, zeile: Boolean = false, zusatz: Strin
         Vorschau(video, s, Modifier.width(160.dp))
         Texte(titel(video, s), zusatz, Modifier.weight(1f), 3)
         punkte()
+    } else if (raster) Column(m.padding(start = 8.dp, end = 8.dp, bottom = 12.dp), Arrangement.spacedBy(6.dp)) {
+        // Ohne drei Punkte, dafür reicht der Platz nicht; langes Tippen öffnet dasselbe
+        Vorschau(video, s, Modifier.fillMaxWidth())
+        Texte(titel(video, s), zusatz, Modifier, 2)
     } else Column(m.padding(bottom = 12.dp)) {
         Vorschau(video, s, Modifier.padding(horizontal = 12.dp).fillMaxWidth())
         Row(Modifier.padding(start = 12.dp, top = 8.dp)) { Texte(titel(video, s), zusatz, Modifier.weight(1f), 2); punkte() }
@@ -163,7 +168,7 @@ val volleBreite: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() 
 
 /**
  * Liste mit Nachladen beim Scrollen und Ziehen zum Auffrischen; auf breiten Bildschirmen mehrere Spalten.
- * [alles] zeigt auch, was die Einstellungen sonst ausblenden, etwa im Verlauf. [kopf] scrollt mit.
+ * [zeile] erzwingt die Liste, sonst gilt die Ansicht aus den Einstellungen. [alles] zeigt auch, was die Einstellungen sonst ausblenden, etwa im Verlauf. [kopf] scrollt mit.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -174,16 +179,17 @@ fun Eintragsliste(
 ) {
     LaunchedEffect(stand) { if (stand.eintraege == null) stand.neu() }
     val roh = stand.eintraege
+    val ansicht = if (zeile) Ansicht.LISTE else s.einstellungen.ansicht
     if (roh == null) return if (stand.fehler) ohneNetz() else Laedt()
     val da = roh.filter { (alles || s.sichtbar(it)) && nur(it) }
     PullToRefreshBox(stand.laedt && stand.weiter == null, { stand.neu() }, Modifier.fillMaxSize()) {
-        LazyVerticalGrid(GridCells.Adaptive(if (zeile) 360.dp else 320.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
+        LazyVerticalGrid(GridCells.Adaptive(when (ansicht) { Ansicht.LISTE -> 360.dp; Ansicht.RASTER -> 170.dp; Ansicht.GROSS -> 320.dp }), Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp, horizontal = if (ansicht == Ansicht.RASTER) 4.dp else 0.dp)) {
             // Die Liste hält an ihrem obersten Eintrag fest; ohne diesen Anker schöbe sich ein später geladener Kopf nach oben aus dem Bild
             item(key = "oben", span = volleBreite) { Spacer(Modifier.height(1.dp)) }
             kopf()
             items(da, key = { it.id }, contentType = { it::class }, span = { if (it is Video) GridItemSpan(1) else GridItemSpan(maxLineSpan) }) { e ->
                 when (e) {
-                    is Video -> Videokarte(e, s, zeile, liste = stand, playlist = playlist) { klick?.invoke(e, da.filterIsInstance<Video>()) ?: s.spielen(e) }
+                    is Video -> Videokarte(e, s, ansicht == Ansicht.LISTE, ansicht == Ansicht.RASTER, liste = stand, playlist = playlist) { klick?.invoke(e, da.filterIsInstance<Video>()) ?: s.spielen(e) }
                     is Kanal -> Kanalzeile(e, s)
                     is Playlist -> Playlistzeile(e, s)
                 }

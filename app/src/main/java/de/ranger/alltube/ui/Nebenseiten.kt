@@ -96,6 +96,7 @@ fun Kontoseite(s: Steuerung) {
 private val HILFEN = listOf(
     Triple(Symbol.SPIELEN, R.string.hilfe_player_titel, R.string.hilfe_player),
     Triple(Symbol.WEITER, R.string.kapitel, R.string.hilfe_kapitel),
+    Triple(Symbol.LISTE, R.string.themen_anpassen, R.string.hilfe_themen),
     Triple(Symbol.STERN, R.string.lieblinge, R.string.hilfe_lieblinge),
     Triple(Symbol.GLOCKE, R.string.benachrichtigungen, R.string.hilfe_meldungen),
     Triple(Symbol.SPRACHE, R.string.sprache, R.string.hilfe_sprache),

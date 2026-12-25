@@ -58,6 +58,13 @@ final class YtBruecke {
         }
     }
 
+    /** Alle Reihen der Startseite mit Namen; MediaServiceCore lädt dafür die Folgeseiten nach. */
+    static List<MediaGroup> startreihen() {
+        List<MediaGroup> alle = new ArrayList<>();
+        YouTubeServiceManager.instance().getContentService().getHomeObserve().blockingForEach(alle::addAll);
+        return alle;
+    }
+
     static MediaItemMetadata details(String videoId) {
         return YouTubeServiceManager.instance().getMediaItemService().getMetadata(videoId);
     }

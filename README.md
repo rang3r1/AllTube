@@ -3,7 +3,7 @@
 YouTube-App für Android-Handys und -Tablets (ab Android 8), auf Deutsch und Englisch. Eigenständig gebaut; nur der Teil, der mit YouTube
 spricht, kommt unverändert von SmartTube (`MediaServiceCore`, `SharedModules` als Submodule).
 
-**Kann:** Start, Abos, Lieblingskanäle mit Benachrichtigung, Suche mit kombinierbaren Filtern, Videoseite mit Beschreibung, Kapiteln, Kommentaren
+**Kann:** Startseite mit eigenen Themen, Abos, Lieblingskanäle mit Benachrichtigung, Suche mit kombinierbaren Filtern, Videoseite mit Beschreibung, Kapiteln, Kommentaren
 und Livechat, Offline-Speichern, SponsorBlock, geschätzte Dislikes, Bild-in-Bild, Hintergrundton, Fernseher, frei belegbares Menü.
 Fremdsprachige Videos laufen auf Englisch, wenn YouTube eine Tonspur oder Untertitel dafür anbietet.
 

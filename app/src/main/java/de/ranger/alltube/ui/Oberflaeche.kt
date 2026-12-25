@@ -114,7 +114,7 @@ fun AllTubeOberflaeche(s: Steuerung, kleinesFenster: Boolean, klein: () -> Unit)
             }
         }
         AnimatedVisibility(videoDa && s.gross, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-            BackHandler { if (s.imVollbild) s.vollbild(false) else s.gross = false }
+            BackHandler { if (vollbild || s.imVollbild) s.vollbild(false) else s.gross = false }
             Videoseite(w, tv, s, vollbild, breit, klein)
         }
     }

@@ -3,6 +3,8 @@ package de.ranger.alltube.ui
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.view.OrientationEventListener
 import android.net.ConnectivityManager
 import android.widget.Toast
 import androidx.annotation.StringRes
@@ -14,7 +16,10 @@ import androidx.compose.runtime.setValue
 import de.ranger.alltube.AllTubeApp
 import de.ranger.alltube.R
 import de.ranger.alltube.daten.Seite
+import de.ranger.alltube.daten.Startknopf
+import de.ranger.alltube.daten.Startthema
 import de.ranger.alltube.daten.Ziel
+import de.ranger.alltube.daten.mit
 import de.ranger.alltube.daten.wert
 import de.ranger.alltube.fernseher.Tv
 import de.ranger.alltube.offline.Stufe
@@ -25,11 +30,14 @@ import de.ranger.alltube.quelle.Kanal
 import de.ranger.alltube.quelle.Link
 import de.ranger.alltube.quelle.Liste
 import de.ranger.alltube.quelle.Playlist
+import de.ranger.alltube.quelle.Reiter
+import de.ranger.alltube.quelle.Suchfilter
 import de.ranger.alltube.quelle.Video
 import de.ranger.alltube.quelle.Videoquelle
 import de.ranger.alltube.quelle.linkAus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** Eine nachladende Liste, die Seitenwechsel übersteht. */
@@ -68,7 +76,9 @@ sealed interface Blatt {
     data class Merken(val video: Video) : Blatt
     data object Mehr : Blatt
     data object Menue : Blatt
-    data object Chips : Blatt
+    data object Themen : Blatt
+    /** Neues Thema, oder [alt] ändern; [vorlage] füllt die Suchwörter. */
+    data class Thema(val alt: Startthema.Eigen? = null, val vorlage: String = "", val filter: Suchfilter = Suchfilter()) : Blatt
     data object Knoepfe : Blatt
     /** Was in der Zeile unter dem Video keinen Platz hat. */
     data class Mehrknoepfe(val video: Video) : Blatt
@@ -106,12 +116,45 @@ class Steuerung(private val app: AllTubeApp) {
     private val listen = mutableMapOf<String, Listenstand>()
     fun liste(schluessel: String, holen: suspend () -> Liste) = listen.getOrPut(schluessel) { Listenstand(quelle, app.scope, holen) }
     /** Nach An- oder Abmelden gilt nichts Geladenes mehr. */
-    fun kontoGewechselt() { listen.clear(); aboKanaele = null; kontoPruefen() }
+    fun kontoGewechselt() { listen.clear(); aboKanaele = null; themenAuftrag?.cancel(); themen = emptyList(); themenVeraltet = true; kontoPruefen() }
     fun kontoPruefen() { app.scope.launch { angemeldet = quelle.angemeldet() } }
 
     var aboKanaele by mutableStateOf<List<Kanal>?>(null)
         private set
     fun aboKanaeleLaden() { if (angemeldet == true && aboKanaele == null) app.scope.launch { try { aboKanaele = quelle.kanaele() } catch (e: CancellationException) { throw e } catch (_: Exception) {} } }
+
+    // Themen der Startseite
+
+    /** Schlüssel des gewählten Knopfs. */
+    var startwahl by mutableStateOf<String?>(null)
+    var themen by mutableStateOf<List<Reiter>>(emptyList())
+        private set
+    var themenVeraltet by mutableStateOf(true)
+    private var themenAuftrag: Job? = null
+    /** Scheitert das, fehlen nur YouTubes Knöpfe; das nächste Auffrischen von „Für dich“ versucht es erneut. */
+    fun themenLaden() {
+        if (!themenVeraltet || angemeldet != true) return
+        themenVeraltet = false
+        themenAuftrag?.cancel()
+        themenAuftrag = app.scope.launch {
+            try { val neu = quelle.themen(); listen.keys.removeAll { it.startsWith("yt:") }; themen = neu } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+        }
+    }
+    /** Zuerst das schon Geladene. Beim Auffrischen kann YouTube das Thema weglassen, dann bleibt der alte Stand. */
+    fun themenliste(name: String): Listenstand {
+        var erst = true
+        fun da() = themen.firstOrNull { it.titel == name }
+        return liste("yt:$name") {
+            if (!erst) quelle.themen().let { neu -> themen = neu + listOfNotNull(da()).filter { neu.none { n -> n.titel == name } } }
+            erst = false
+            da()?.liste ?: Liste(emptyList())
+        }
+    }
+    fun themaAnlegen(t: Startthema.Eigen, statt: Startthema.Eigen? = null) {
+        einstellungen.themen = einstellungen.themen.mit(t, statt)
+        startwahl = Startknopf(t).schluessel
+        hinweis(R.string.thema_gespeichert)
+    }
 
     // Gehen
 
@@ -219,7 +262,20 @@ class Steuerung(private val app: AllTubeApp) {
     }
 
     val imVollbild get() = activity?.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-    fun vollbild(an: Boolean) { activity?.requestedOrientation = if (an) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    /** Quer gehalten spränge das Handy beim Verlassen sofort ins Vollbild zurück; hochkant gilt daher, bis es aufrecht ist. */
+    private val aufrecht = object : OrientationEventListener(app) {
+        override fun onOrientationChanged(grad: Int) {
+            if (grad in 0..30 || grad >= 330) { disable(); activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+        }
+    }
+    fun vollbild(an: Boolean) {
+        val a = activity ?: return
+        aufrecht.disable()
+        val k = a.resources.configuration
+        val festhalten = !an && k.orientation == Configuration.ORIENTATION_LANDSCAPE && k.smallestScreenWidthDp < 600 && aufrecht.canDetectOrientation()
+        a.requestedOrientation = if (an) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else if (festhalten) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        if (festhalten) aufrecht.enable()
+    }
     fun netz(): Boolean = app.getSystemService(ConnectivityManager::class.java).activeNetwork != null
 
     /** Was die Einstellungen aus Vorschlägen und Suche heraushalten. */

@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import de.ranger.alltube.R
+import de.ranger.alltube.daten.Ansicht
 import de.ranger.alltube.daten.BeimVerlassen
 import de.ranger.alltube.daten.Knopf
 import de.ranger.alltube.daten.Meldewahl
@@ -31,6 +32,9 @@ val Enum<*>.text: Int get() = when (this) {
     Stufe.P720 -> R.string.stufe_720
     Stufe.P480 -> R.string.stufe_480
     Stufe.TON -> R.string.stufe_ton
+    Ansicht.LISTE -> R.string.ansicht_liste
+    Ansicht.RASTER -> R.string.ansicht_raster
+    Ansicht.GROSS -> R.string.ansicht_gross
     Bereich.FUER_DICH -> R.string.fuer_dich
     Bereich.GAMING -> R.string.gaming
     Bereich.LIVE -> R.string.live

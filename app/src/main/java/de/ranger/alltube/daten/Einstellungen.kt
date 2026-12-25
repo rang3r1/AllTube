@@ -4,7 +4,6 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.mutableStateOf
 import de.ranger.alltube.offline.Stufe
 import de.ranger.alltube.quelle.Abschnittsart
-import de.ranger.alltube.quelle.Bereich
 import de.ranger.alltube.quelle.Kanal
 import de.ranger.alltube.sprache.Sprachwahl
 import org.json.JSONArray
@@ -48,7 +47,14 @@ class Einstellungen(private val prefs: SharedPreferences) {
     var leiste by ziele("leiste", ::leisteAus)
     /** Kanäle, Playlists und Suchen, die unter „Mehr“ stehen und in die Leiste passen. */
     var angeheftet by ziele("angeheftet", ::zieleAus)
-    var chips by mehrere("chips", Bereich.entries.toList())
+    var themen by Wert("themen", ::themenAus) { l -> JSONArray(l.map { it.json() }).toString() }
+    /** Von YouTube gelieferte Themen, die nicht erscheinen sollen. */
+    var youtubeAus by texte("youtubeAus")
+    var ansicht by wahl("ansicht", Ansicht.LISTE)
+    /** Neueste Videos der Lieblinge, deren Ring schon angetippt wurde. */
+    var angeschaut by texte("angeschaut")
+    /** Video, das nicht mehr unter „Weitersehen“ stehen soll. */
+    var weggewischt by Wert("weggewischt", { it.orEmpty() }, { it })
     var knoepfe by mehrere("knoepfe", KNOEPFE_AB_WERK)
     var thema by wahl("thema", Thema.SYSTEM)
     var systemfarben by schalter("systemfarben", false)
@@ -93,6 +99,7 @@ class Einstellungen(private val prefs: SharedPreferences) {
     fun anheften(z: Ziel) { if (z in angeheftet) angeheftet -= z else angeheftet += z }
     /** Gelöstes darf auch nicht in der Leiste bleiben. */
     fun loesen(z: Ziel) { angeheftet -= z; if (z in leiste) leiste = (leiste - z + STANDARD).distinct().take(PLAETZE) }
+    fun youtubeThema(name: String, an: Boolean) { youtubeAus = youtubeAus.filter { !it.equals(name, true) } + if (an) emptyList() else listOf(name) }
     fun gesucht(text: String) { letzteSuchen = (listOf(text) + letzteSuchen.filter { !it.equals(text, true) }).take(LETZTE_SUCHEN) }
 
     fun sichern(): String = JSONObject().put("alltube", 1).put("werte", JSONObject().apply { alle.forEach { w -> prefs.getString(w.name, null)?.let { put(w.name, it) } } }).toString(1)

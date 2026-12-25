@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.ranger.alltube.BuildConfig
 import de.ranger.alltube.R
+import de.ranger.alltube.daten.Ansicht
 import de.ranger.alltube.daten.BeimVerlassen
 import de.ranger.alltube.daten.Meldewahl
 import de.ranger.alltube.daten.Qualitaet
@@ -115,6 +116,7 @@ fun Einstellungsseite(s: Steuerung) = Column(Modifier.fillMaxSize().verticalScro
     Auswahl(stringResource(R.string.sponsorblock), Abschnittsart.entries, e.ueberspringen, { stringResource(it.text) }, mehrere = true) { e.ueberspringen = e.ueberspringen.umschalten(it) }
 
     Abschnittstitel(stringResource(R.string.listen))
+    Wahl(R.string.ansicht, Ansicht.entries, e.ansicht) { e.ansicht = it }
     Schalter(stringResource(R.string.shorts_aus), "", e.shortsAus) { e.shortsAus = it }
     Schalter(stringResource(R.string.gesehen_aus), "", e.gesehenAus) { e.gesehenAus = it }
     Schalter(stringResource(R.string.sachtitel), stringResource(R.string.sachtitel_text), e.sachtitel) { e.sachtitel = it }
@@ -129,7 +131,7 @@ fun Einstellungsseite(s: Steuerung) = Column(Modifier.fillMaxSize().verticalScro
     Wahl(R.string.thema, Thema.entries, e.thema) { e.thema = it }
     if (Build.VERSION.SDK_INT >= 31) Schalter(stringResource(R.string.systemfarben), stringResource(R.string.systemfarben_text), e.systemfarben) { e.systemfarben = it }
     Eintrag(stringResource(R.string.menue_anpassen), "") { s.blatt = Blatt.Menue }
-    Eintrag(stringResource(R.string.chips_anpassen), "") { s.blatt = Blatt.Chips }
+    Eintrag(stringResource(R.string.themen_anpassen), "") { s.blatt = Blatt.Themen }
     Eintrag(stringResource(R.string.knoepfe_anpassen), "") { s.blatt = Blatt.Knoepfe }
 
     Abschnittstitel(stringResource(R.string.app))

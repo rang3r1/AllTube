@@ -45,8 +45,8 @@ import de.ranger.alltube.daten.STANDARD
 import de.ranger.alltube.daten.Seite
 import de.ranger.alltube.daten.Ziel
 import de.ranger.alltube.daten.mit
+import de.ranger.alltube.daten.suchworteAus
 import de.ranger.alltube.fernseher.Tv
-import de.ranger.alltube.quelle.Bereich
 import de.ranger.alltube.quelle.Details
 import de.ranger.alltube.quelle.Kanal
 import de.ranger.alltube.quelle.Playlistwahl
@@ -66,7 +66,8 @@ fun Blaetter(s: Steuerung) {
         is Blatt.Merken -> Merkblatt(b.video, s, zu)
         Blatt.Mehr -> Mehrblatt(s, zu)
         Blatt.Menue -> Menueblatt(s, zu)
-        Blatt.Chips -> Rahmen(stringResource(R.string.chips_anpassen), zu) { Reihenfolge(Bereich.entries, s.einstellungen.chips) { s.einstellungen.chips = it } }
+        Blatt.Themen -> Themenblatt(s, zu)
+        is Blatt.Thema -> Themaneu(b, s, zu)
         Blatt.Knoepfe -> Rahmen(stringResource(R.string.knoepfe_anpassen), zu) { Reihenfolge(Knopf.entries, s.einstellungen.knoepfe) { s.einstellungen.knoepfe = it } }
         is Blatt.Mehrknoepfe -> Rahmen(stringResource(R.string.mehr), zu) {
             knopfreihe(s.einstellungen.knoepfe, b.video.live).second.forEach { k -> Zeile(k.symbol, stringResource(k.text), if (k == Knopf.TEMPO) tempoText(s.einstellungen.tempo) else "") { zu(); s.druecken(k, b.video) } }
@@ -91,7 +92,7 @@ fun Rahmen(titel: String, zu: () -> Unit, inhalt: @Composable ColumnScope.() -> 
 }
 
 @Composable
-private fun Erklaerung(text: String) = Text(text, Modifier.padding(horizontal = 24.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+fun Erklaerung(text: String) = Text(text, Modifier.padding(horizontal = 24.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 
 /** Vorschau und alles, was mit einem Video geht, ohne es zu starten. */
 @Composable
@@ -111,6 +112,8 @@ private fun Aktionsblatt(b: Blatt.Aktionen, s: Steuerung, zu: () -> Unit) = Rahm
     Zeile(Symbol.PLUS, stringResource(R.string.in_playlist)) { s.mitKonto { s.blatt = Blatt.Merken(v) } }
     b.playlist?.let { p -> Zeile(Symbol.LOESCHEN, stringResource(R.string.aus_playlist), klick = tun { s.mitKonto { s.tun(danach = { b.liste?.ohne(v.id) }) { s.quelle.inPlaylist(p.id, v.id, false) } } }) }
     Zeile(Symbol.TEILEN, stringResource(R.string.teilen), klick = tun { s.teilen(v) })
+    Zeile(Symbol.MAG, stringResource(R.string.mehr_davon)) { s.blatt = Blatt.Thema(vorlage = suchworteAus(v.titel)) }
+    if (v.keinInteresse != null) Zeile(Symbol.MAG_NICHT, stringResource(R.string.kein_interesse), klick = tun { s.keinInteresse(v, b.liste) })
     val kanal = (v.kanalId ?: d?.kanalId)?.let { Kanal(it, v.kanal ?: d?.kanal.orEmpty(), d?.kanalBild) }
     if (kanal != null) {
         Zeile(Symbol.KONTO, stringResource(R.string.zum_kanal, kanal.name), klick = tun { s.kanal(kanal) })
@@ -118,7 +121,6 @@ private fun Aktionsblatt(b: Blatt.Aktionen, s: Steuerung, zu: () -> Unit) = Rahm
         Zeile(if (an) Symbol.STERN else Symbol.STERN_LEER, stringResource(if (an) R.string.liebling_entfernen else R.string.liebling_machen, kanal.name), klick = tun { s.liebling(kanal) })
         Zeile(Symbol.VERBERGEN, stringResource(R.string.kanal_ausblenden), klick = tun { s.kanalAusblenden(v.copy(kanal = kanal.name, kanalId = kanal.id)) })
     }
-    if (v.keinInteresse != null) Zeile(Symbol.MAG_NICHT, stringResource(R.string.kein_interesse), klick = tun { s.keinInteresse(v, b.liste) })
 }
 
 @Composable

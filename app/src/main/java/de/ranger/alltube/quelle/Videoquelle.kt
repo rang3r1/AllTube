@@ -64,6 +64,8 @@ enum class Bereich { FUER_DICH, GAMING, LIVE, NACHRICHTEN, SPORT }
 /** Was die App von YouTube braucht. Alle Aufrufe werfen bei Netzproblemen oder liefern leer. */
 interface Videoquelle {
     suspend fun bereich(b: Bereich): Liste
+    /** Persönliche Reihen der Startseite mit ihrem Namen; nur mit Konto, wechseln von Abruf zu Abruf. */
+    suspend fun themen(): List<Reiter>
     suspend fun suche(text: String, filter: Suchfilter): Liste
     suspend fun weiter(l: Liste): Liste
     suspend fun suchvorschlaege(text: String): List<String>

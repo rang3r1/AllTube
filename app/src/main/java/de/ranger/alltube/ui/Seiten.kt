@@ -43,7 +43,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.ranger.alltube.R
 import de.ranger.alltube.daten.Seite
 import de.ranger.alltube.daten.Ziel
-import de.ranger.alltube.daten.wert
 import de.ranger.alltube.offline.Ladestand
 import de.ranger.alltube.quelle.Bereich
 import de.ranger.alltube.quelle.Details
@@ -63,8 +62,8 @@ fun <T> Chipreihe(werte: List<T>, aktiv: T?, name: @Composable (T) -> String, en
         if (ende != null) item { ende() }
     }
 
-private fun Steuerung.bereich(b: Bereich) = liste(b.name) { quelle.bereich(b) }
-private fun Steuerung.lieblingsvideos() = liste("lieblinge") {
+fun Steuerung.bereich(b: Bereich) = liste(b.name) { if (b == Bereich.FUER_DICH) themenVeraltet = true; quelle.bereich(b) }
+fun Steuerung.lieblingsvideos() = liste("lieblinge") {
     // Mit Konto sind Lieblinge abonniert, der Abo-Feed ist dann der schnellere Weg
     val ausAbos = if (quelle.angemeldet()) quelle.abos().videos.filter { einstellungen.istLiebling(it.kanalId) } else emptyList()
     if (ausAbos.isNotEmpty()) Liste(ausAbos) else quelle.neuesVon(einstellungen.lieblinge.map { it.id })
@@ -75,42 +74,13 @@ fun Bereichsliste(b: Bereich, s: Steuerung) = Eintragsliste(s.bereich(b), s, ohn
 
 /** Ohne Verbindung hilft nur, was schon auf dem Handy liegt. */
 @Composable
-private fun OhneNetz(s: Steuerung, erneut: () -> Unit) {
+fun OhneNetz(s: Steuerung, erneut: () -> Unit) {
     val alle by s.offline.videos.collectAsStateWithLifecycle()
     val da = alle.values.filter { it.stand == Ladestand.FERTIG }.sortedByDescending { it.hinzu }
     if (s.netz() || da.isEmpty()) return Hinweis(stringResource(if (s.netz()) R.string.liste_fehler else R.string.kein_netz_leer), stringResource(R.string.erneut), aktion = erneut)
     LazyColumn(Modifier.fillMaxSize()) {
         item { Abschnittstitel(stringResource(R.string.kein_netz)) { TextButton(erneut) { Text(stringResource(R.string.erneut)) } } }
         items(da, key = { it.video.id }) { Videokarte(it.video, s, zeile = true, zusatz = it.standText()) }
-    }
-}
-
-@Composable
-fun Start(s: Steuerung) {
-    val chips = s.einstellungen.chips.filter { it != Bereich.FUER_DICH || s.angemeldet != false }.ifEmpty { listOf(Bereich.NACHRICHTEN) }
-    var gewaehlt by rememberSaveable { mutableStateOf<String?>(null) }
-    val b = wert<Bereich>(gewaehlt)?.takeIf { it in chips } ?: chips.first()
-    val update by s.updates.stand.collectAsStateWithLifecycle()
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Chipreihe(chips, b, { stringResource(it.text) }, { IconButton({ s.blatt = Blatt.Chips }) { Symbolbild(Symbol.STIFT, stringResource(R.string.chips_anpassen)) } }) { gewaehlt = it.name }
-    }
-    if (s.angemeldet == null) return Laedt()
-    val lieblinge = if (s.einstellungen.lieblinge.isEmpty()) null else s.lieblingsvideos()
-    LaunchedEffect(lieblinge) { if (lieblinge?.eintraege == null) lieblinge?.neu() }
-    val neu = lieblinge?.eintraege.orEmpty().filterIsInstance<Video>().filter { s.gesehen(it) == 0 && !it.geplant }.take(10)
-    Eintragsliste(s.bereich(b), s, ohneNetz = { OhneNetz(s) { s.bereich(b).neu() } }) {
-        update?.let { u ->
-            item(key = "update", span = volleBreite) {
-                Hinweiskarte(stringResource(R.string.update_titel, u.update.version), u.prozent?.let { stringResource(R.string.prozent, it) } ?: if (u.fehler) stringResource(R.string.update_fehler) else u.update.hinweise, stringResource(R.string.update_laden)) { s.updates.laden() }
-            }
-        }
-        if (s.angemeldet == false) item(key = "konto", span = volleBreite) { Hinweiskarte(stringResource(R.string.konto_aus), stringResource(R.string.hilfe_konto), stringResource(R.string.anmelden)) { s.gehe(Seite.KONTO) } }
-        if (neu.isNotEmpty() && b == chips.first()) item(key = "lieblinge", span = volleBreite) {
-            Column(Modifier.padding(bottom = 12.dp)) {
-                Abschnittstitel(stringResource(R.string.neues_lieblinge)) { TextButton({ s.gehe(Seite.ABOS) }) { Text(stringResource(R.string.alle)) } }
-                Videoreihe(neu, s)
-            }
-        }
     }
 }
 
@@ -143,7 +113,7 @@ fun Abos(s: Steuerung) {
     var f by rememberSaveable { mutableStateOf(Abofilter.ALLE) }
     val lieblinge = s.einstellungen.lieblinge
     LaunchedEffect(s.angemeldet) { s.aboKanaeleLaden() }
-    Kopfzeile(stringResource(R.string.abos_titel), s)
+    Kopfzeile(stringResource(R.string.abos_titel), s) { Ansichtsknopf(s) }
     if (s.angemeldet == null) return Laedt()
     if (s.angemeldet == false && lieblinge.isEmpty()) return Hinweis(stringResource(R.string.abos_leer), stringResource(R.string.anmelden)) { s.gehe(Seite.KONTO) }
     val abos = s.aboKanaele.orEmpty()

@@ -115,6 +115,7 @@ private fun FilterZeile(z: Ziel.Suchziel, s: Steuerung, neu: (Suchfilter) -> Uni
     z.filter.einzeln().forEach { (wert, ohne) -> InputChip(true, { neu(ohne) }, { Text(stringResource(wert.text)) }, trailingIcon = { Symbolbild(Symbol.SCHLIESSEN, stringResource(R.string.filter_weg)) }) }
     val an = z in e.angeheftet
     FilterChip(an, { if (an) e.loesen(z) else { e.anheften(z); s.hinweis(R.string.suche_gemerkt) } }, { Text(stringResource(R.string.suche_merken)) }, leadingIcon = { Symbolbild(Symbol.ANHEFTEN, null) })
+    FilterChip(false, { s.blatt = Blatt.Thema(vorlage = z.text, filter = z.filter) }, { Text(stringResource(R.string.als_thema)) }, leadingIcon = { Symbolbild(Symbol.START, null) })
 }
 
 /** Beim Tippen YouTubes Vorschläge, davor gemerkte und letzte Suchen. */
@@ -141,7 +142,7 @@ private fun Vorschlaege(text: String, s: Steuerung, suchen: (String) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Filterblatt(anfang: Suchfilter, s: Steuerung, zu: () -> Unit, anwenden: (Suchfilter) -> Unit) = ModalBottomSheet(zu, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+fun Filterblatt(anfang: Suchfilter, s: Steuerung, zu: () -> Unit, anwenden: (Suchfilter) -> Unit) = ModalBottomSheet(zu, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
     var f by remember { mutableStateOf(anfang) }
     val e = s.einstellungen
     Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp), Arrangement.spacedBy(4.dp)) {

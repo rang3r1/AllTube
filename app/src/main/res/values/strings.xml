@@ -16,7 +16,7 @@
     <string name="verlauf">Verlauf</string>
     <string name="sport">Sport</string>
     <string name="einstellungen">Einstellungen</string>
-    <string name="hilfe_start">Zeigt neue Videos deiner Lieblinge und darunter die Bereiche von oben. Welche Bereiche dort stehen, änderst du mit dem Stift. „Für dich“ erscheint, sobald du angemeldet bist. Ohne Internet stehen hier deine gespeicherten Videos.</string>
+    <string name="hilfe_start">Oben stehen deine Lieblingskanäle, ein Ring zeigt ein neues Video. Darunter wählst du ein Thema. Ein angefangenes Video steht als schmale Zeile über der Liste; wische es weg, wenn du es nicht mehr brauchst. „Für dich“ und YouTubes Themen erscheinen, sobald du angemeldet bist. Ohne Internet stehen hier deine gespeicherten Videos.</string>
     <string name="hilfe_abos">Oben stehen deine Kanäle, Lieblinge zuerst; ein Punkt zeigt neue Videos. Darunter alle neuen Videos, filterbar nach Lieblingen, heute, ungesehen und live.</string>
     <string name="hilfe_suche">Suchwort eingeben oder einen YouTube-Link einfügen. Das Filtersymbol grenzt nach Art, Zeitraum, Länge und Merkmalen ein. „Suche merken“ legt sie samt Filtern unter „Mehr“ ab.</string>
     <string name="hilfe_offline">Speichert Videos auf dem Handy. „Offline“ unter dem Video lädt sofort in der zuletzt gewählten Qualität. Halte den Knopf gedrückt, um Qualität oder nur Ton zu wählen. Gespeichertes trägt einen Haken und spielt immer vom Handy, auch mit Internet.</string>
@@ -34,7 +34,7 @@
     <string name="hilfe_leiste">Halte die Leiste unten gedrückt oder tippe unter „Mehr“ auf „Menü anpassen“. Fünf Plätze sind frei belegbar, alles andere steht unter „Mehr“.</string>
     <string name="hilfe_player_titel">Video bedienen</string>
     <string name="hilfe_player">Doppeltipp links oder rechts springt. Gedrückt halten spielt doppelt so schnell. Nach oben wischen öffnet das Vollbild, nach unten verkleinert. Im Vollbild regelt senkrechtes Wischen links die Helligkeit und rechts die Lautstärke. Beim Spulen siehst du Bild und Kapitel; ziehst du zurück zur Ausgangsstelle, bleibt das Video dort. Halte einen Knopf unter dem Video gedrückt, um die Knöpfe anzupassen.</string>
-    <string name="hilfe_lieblinge">Tippe bei einem Kanal auf den Stern. Seine neuen Videos stehen dann oben auf Start, und du bekommst auf Wunsch eine Benachrichtigung. Bist du angemeldet, wird der Kanal auch abonniert.</string>
+    <string name="hilfe_lieblinge">Tippe bei einem Kanal auf den Stern. Er steht dann oben auf Start, neue Videos findest du unter dem Thema „Lieblinge“, und du bekommst auf Wunsch eine Benachrichtigung. Bist du angemeldet, wird der Kanal auch abonniert.</string>
     <string name="hilfe_meldungen">Die App sieht etwa stündlich nach neuen Videos. In den Einstellungen wählst du nur Lieblinge, alle Abos oder aus.</string>
     <string name="hilfe_sprache">Deutsche und englische Videos bleiben im Original. Bei allen anderen nimmt die App den englischen Ton, sonst englische Untertitel, soweit YouTube sie für das Video anbietet. Sprachen und Ziel änderst du in den Einstellungen, für ein einzelnes Video über „Sprache“.</string>
     <string name="hilfe_fernseher">Spielt das Video in der YouTube-App des Fernsehers. Das Handy wird zur Fernbedienung.</string>
@@ -133,7 +133,6 @@
     <string name="beliebt">Beliebt</string>
     <string name="benachrichtigungen">Benachrichtigungen</string>
     <string name="bild_in_bild">Kleines Fenster</string>
-    <string name="chips_anpassen">Bereiche auf Start anpassen</string>
     <string name="dauer_kurz">Unter 4 Minuten</string>
     <string name="dauer_lang">Über 20 Minuten</string>
     <string name="dauer_mittel">4 bis 20 Minuten</string>
@@ -162,7 +161,7 @@
     <string name="kanal_ausblenden">Kanal ausblenden</string>
     <string name="kanal_ausgeblendet">Ausgeblendet. Rückgängig unter Einstellungen, Listen</string>
     <string name="kanal_neue">Neue Videos</string>
-    <string name="kein_interesse">Kein Interesse</string>
+    <string name="kein_interesse">Weniger davon</string>
     <string name="keine">Keine</string>
     <string name="keine_kommentare">Keine Kommentare</string>
     <string name="keine_untertitel">YouTube bietet zu diesem Video keine Untertitel an.</string>
@@ -202,7 +201,6 @@
     <string name="naechstes_ist">Nächstes Video: %s</string>
     <string name="name">Name</string>
     <string name="neue_videos_melden">Neue Videos melden</string>
-    <string name="neues_lieblinge">Neu von deinen Lieblingen</string>
     <string name="neues_video">Neues Video</string>
     <string name="neueste">Neueste</string>
     <string name="nie_uebersetzen">Nie übersetzen</string>
@@ -334,4 +332,32 @@
         <item quantity="one">%d neues Video</item>
         <item quantity="other">%d neue Videos</item>
     </plurals>
+    <string name="als_thema">Als Thema auf Start</string>
+    <string name="ansicht">Ansicht der Videolisten</string>
+    <string name="ansicht_gross">Große Bilder</string>
+    <string name="ansicht_liste">Liste</string>
+    <string name="ansicht_raster">Raster</string>
+    <string name="ausblenden">Ausblenden</string>
+    <string name="bearbeiten">Bearbeiten</string>
+    <string name="grund_gesehen">oft gesehen</string>
+    <string name="grund_gesucht">gesucht</string>
+    <string name="grund_youtube">von YouTube</string>
+    <string name="mehr_davon">Mehr davon als Thema</string>
+    <string name="passt_zu_dir">Passt zu dir</string>
+    <string name="speichern">Speichern</string>
+    <string name="suchworte">Suchwörter</string>
+    <string name="thema_ausgeblendet">Ausgeblendet. Mit dem Stift holst du es zurück.</string>
+    <string name="thema_behalten">Als eigenes Thema behalten</string>
+    <string name="thema_bearbeiten">Thema bearbeiten</string>
+    <string name="thema_gespeichert">Thema gespeichert</string>
+    <string name="thema_name">Name (freiwillig)</string>
+    <string name="thema_neu">Neues Thema</string>
+    <string name="themen_anpassen">Themen anpassen</string>
+    <string name="themen_weitere">Weitere Bereiche</string>
+    <string name="themen_youtube">Themen von YouTube</string>
+    <string name="themen_youtube_text">YouTube stellt sie für dich zusammen, sie wechseln. Schalte aus, was du nicht sehen willst.</string>
+    <string name="von_start_entfernen">Von Start entfernen</string>
+    <string name="wegraeumen">Wegräumen</string>
+    <string name="weitersehen_noch">Weitersehen, noch %d min</string>
+    <string name="hilfe_themen">Die Knöpfe oben auf Start sind deine Themen. Mit dem Plus legst du ein neues an: eine Suche mit Filtern unter deinem Namen. Vorschläge kommen von YouTube, aus deinen Suchen und von oft gesehenen Kanälen. Mit dem Stift sortierst du, nimmst Themen weg oder blendest einzelne Themen von YouTube aus. Schneller geht es, wenn du einen Knopf lange antippst. Das Symbol rechts wechselt zwischen Liste, Raster und großen Bildern.</string>
 </resources>

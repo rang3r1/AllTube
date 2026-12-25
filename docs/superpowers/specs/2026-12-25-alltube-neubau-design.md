@@ -241,7 +241,10 @@ bietet die App nicht an (`docs/adr/0002-suchfilter.md`).
 - „Zurücksetzen“ stellt den Standard her. Start und Einstellungen bleiben immer erreichbar, notfalls unter „Mehr“.
 
 Zusätzlich im selben Muster, weil YouTube dort ebenfalls Reihen zeigt:
-- **Chips auf Start:** welche und in welcher Reihenfolge.
+- **Themen auf Start:** Für dich, Lieblinge, eigene Themen (Suche samt Filtern unter eigenem Namen) und die persönlichen Reihen, die YouTube dem Konto liefert. Reihenfolge frei,
+  YouTubes Themen einzeln oder ganz ausblendbar. Gaming, News, Sport und Live sind ab Werk aus. Vorschläge kommen von YouTube, aus Suchen und oft gesehenen Kanälen; ausgewertet wird auf dem Gerät.
+  Darüber die Lieblingskanäle (Ring = neues Video), darunter das zuletzt angefangene Video. Listen wahlweise kompakt (Standard), als Raster oder mit großen Bildern.
+  Die Themenknöpfe der YouTube-App selbst sind nicht erreichbar: Web- und Handyzugang lehnen die TV-Anmeldung ab.
 - **Knöpfe unter dem Video:** Reihenfolge und Sichtbarkeit; Ausgeblendetes liegt unter „Mehr“.
 
 Alle drei nutzen einen Baustein „Reihe anpassen“ und eine gemeinsame Speicherform.
@@ -255,7 +258,7 @@ Der Entwurf wird in M1 als gerenderte Bilder von Start, Suche und Videoseite in 
 
 ## 6. Funktionsumfang 2.0
 
-**Drin:** Start mit Chips · Suche mit Vorschlägen, Sprache, Verlauf, gemerkten Suchen und Filtern (5.3) · Videoseite mit allen Angaben (5.2) · Leiste, Chips und Videoknöpfe anpassbar (5.4) · Kanalseite mit Tabs, Sortierung, Suche · Abos,
+**Drin:** Start mit Themen · Suche mit Vorschlägen, Sprache, Verlauf, gemerkten Suchen und Filtern (5.3) · Videoseite mit allen Angaben (5.2) · Leiste, Themen und Videoknöpfe anpassbar (5.4) · Kanalseite mit Tabs, Sortierung, Suche · Abos,
 Verlauf, Playlists, Später ansehen · Anmeldung per Code, mehrere Konten · Like, Dislike, Abo, Glocke, In Playlist speichern ·
 Qualität bis 4K, Tonspur, Untertitel, Tempo · Kapitel, Vorschaubilder beim Spulen, Beschreibung mit Zeitmarken, Kommentare lesen ·
 SponsorBlock, Return YouTube Dislike, DeArrow · Hintergrund, Bild-in-Bild, Mini-Player, Gesten · Weiterspielen nach Netzausfall ·

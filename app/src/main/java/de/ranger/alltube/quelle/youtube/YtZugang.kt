@@ -9,6 +9,7 @@ import com.liskovsoft.youtubeapi.auth.V2.AuthService
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager
 import com.liskovsoft.youtubeapi.service.YouTubeSignInService
 import com.liskovsoft.youtubeapi.service.internal.YouTubeAccountManager
+import de.ranger.alltube.daten.themenname
 import de.ranger.alltube.quelle.Abschnitt
 import de.ranger.alltube.quelle.Abschnittsart
 import de.ranger.alltube.quelle.Art
@@ -86,6 +87,10 @@ object YtZugang : Videoquelle {
     }
 
     override suspend fun bereich(b: Bereich) = imKonto { liste(YtBruecke.bereich(b)) }
+    // Die erste Reihe ist „Empfohlen“ und steckt schon in „Für dich“
+    override suspend fun themen() = imKonto {
+        YtBruecke.startreihen().drop(1).filter { !it.title.isNullOrBlank() }.map { Reiter(themenname(it.title), liste(listOf(it))) }.filter { it.liste.videos.isNotEmpty() }.distinctBy { it.titel }
+    }
     override suspend fun suche(text: String, filter: Suchfilter) = suche(text, filter.alsParams())
     suspend fun suche(text: String, params: String?): Liste = aufruf { liste(YtBruecke.suche(text, params)) }
     override suspend fun suchvorschlaege(text: String): List<String> = daneben { dienste.contentService.getSearchTags(text).orEmpty().filterNotNull() }

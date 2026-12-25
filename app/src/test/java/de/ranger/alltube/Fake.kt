@@ -18,6 +18,7 @@ open class FakeQuelle(var konto: Boolean = true, val antworten: (String) -> Antw
     val getan = mutableListOf<String>()
     var feed = Liste(emptyList())
     override suspend fun bereich(b: Bereich) = Liste(emptyList())
+    override suspend fun themen() = emptyList<Reiter>()
     override suspend fun suche(text: String, filter: Suchfilter) = Liste(emptyList())
     override suspend fun weiter(l: Liste) = Liste(emptyList())
     override suspend fun suchvorschlaege(text: String) = emptyList<String>()
