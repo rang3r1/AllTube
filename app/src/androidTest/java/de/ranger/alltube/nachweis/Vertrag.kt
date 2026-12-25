@@ -43,7 +43,7 @@ class Vertrag {
         pruefe("kanal per Handle") { q.kanal("@tagesschau").size }
         for (s in Kanalsortierung.entries) pruefe("kanalvideos $s") { q.kanalVideos(kanal, s).videos.size }
         pruefe("kanalsuche") { q.kanalsuche(kanal, "never").eintraege.size }
-        pruefe("rss") { q.neuesVon(listOf(kanal)).videos.size + 1 }
+        pruefe("rss") { q.neuesVon(listOf(kanal)).videos.size }
         if (konto) {
             pruefe("abos") { q.abos().videos.count { it.kanalId != null } }
             pruefe("kanäle") { q.kanaele().size }

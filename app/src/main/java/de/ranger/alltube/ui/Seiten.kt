@@ -64,7 +64,11 @@ fun <T> Chipreihe(werte: List<T>, aktiv: T?, name: @Composable (T) -> String, en
     }
 
 private fun Steuerung.bereich(b: Bereich) = liste(b.name) { quelle.bereich(b) }
-private fun Steuerung.lieblingsvideos() = liste("lieblinge") { quelle.neuesVon(einstellungen.lieblinge.map { it.id }) }
+private fun Steuerung.lieblingsvideos() = liste("lieblinge") {
+    // Mit Konto sind Lieblinge abonniert, der Abo-Feed ist dann der schnellere Weg
+    val ausAbos = if (quelle.angemeldet()) quelle.abos().videos.filter { einstellungen.istLiebling(it.kanalId) } else emptyList()
+    if (ausAbos.isNotEmpty()) Liste(ausAbos) else quelle.neuesVon(einstellungen.lieblinge.map { it.id })
+}
 
 @Composable
 fun Bereichsliste(b: Bereich, s: Steuerung) = Eintragsliste(s.bereich(b), s, ohneNetz = { OhneNetz(s) { s.bereich(b).neu() } })

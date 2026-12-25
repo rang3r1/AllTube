@@ -25,6 +25,10 @@ class NeueVideosTest {
         e.meldungen = Meldewahl.AUS
         assertTrue(ids(emptySet()).isEmpty())
     }
+    @Test fun `ein frisch gesetzter Liebling meldet nicht seine alten Videos`() {
+        assertTrue(neueVideos(feed, emptySet(), e, setOf("X")).isEmpty())
+        assertEquals(listOf("1"), neueVideos(feed, emptySet(), e, setOf("L")).map { it.id })
+    }
     @Test fun `Geplantes meldet sich, sobald es da ist`() {
         val merk = gemerkt(feed, setOf("alt"))
         assertEquals(listOf("1", "2", "3", "alt"), merk)

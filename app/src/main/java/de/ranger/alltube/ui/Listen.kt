@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -177,6 +178,8 @@ fun Eintragsliste(
     val da = roh.filter { (alles || s.sichtbar(it)) && nur(it) }
     PullToRefreshBox(stand.laedt && stand.weiter == null, { stand.neu() }, Modifier.fillMaxSize()) {
         LazyVerticalGrid(GridCells.Adaptive(if (zeile) 360.dp else 320.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
+            // Die Liste hält an ihrem obersten Eintrag fest; ohne diesen Anker schöbe sich ein später geladener Kopf nach oben aus dem Bild
+            item(key = "oben", span = volleBreite) { Spacer(Modifier.height(1.dp)) }
             kopf()
             items(da, key = { it.id }, contentType = { it::class }, span = { if (it is Video) GridItemSpan(1) else GridItemSpan(maxLineSpan) }) { e ->
                 when (e) {

@@ -116,9 +116,8 @@ von Hand, wenn ein Live-Test rot wird oder ein Fehler auftritt. LibreTubes Umset
 ### 4.3 Was „kompatibel zu SmartTube“ heißt
 
 - Die Submodul-Stände sind immer genau die, mit denen eine SmartTube-**Stable** ausgeliefert wurde (Tag `NN.NNs`).
-- Ein GitHub-Workflow prüft alle 6 Stunden, nimmt nur Tags nach `^\d+\.\d+s$`, hebt beide Submodule an, baut, führt die JVM-Tests
-  aus und öffnet einen PR.
-- Vor dem Merge laufen die Live-Tests am eigenen Anschluss, weil YouTube Rechenzentren als Bots behandelt. Es gibt kein Release ohne grüne Live-Tests.
+- `scripts/smarttube-update.sh` hebt beide Submodule auf die neueste Stable und führt JVM-Tests und Vertragstest aus. Es läuft am eigenen Anschluss,
+  weil YouTube Rechenzentren als Bots behandelt. Es gibt kein Release ohne grüne Live-Tests.
 - Der Player-Teil von SmartTube ist ausdrücklich **nicht** Teil der Kompatibilität (Ansatz A).
 
 ### 4.4 Paket, Repo, Umstieg
@@ -142,7 +141,7 @@ bleiben ≥ 48 dp, Symbole beschriftet.
 
 ```
  AllTube            [TV] [Glocke] [Suche]
- (Alle)(Musik)(Gaming)(Live)(Nachrichten) >
+ (Für dich)(Gaming)(Live)(News)(Sport) >
  ┌──────────────────────────────────────┐
  │              Vorschaubild       12:34│
  └━━━━━━━━━━──────────────────────────────  rot = gesehen
@@ -224,8 +223,7 @@ bietet die App nicht an (`docs/adr/0002-suchfilter.md`).
 
 - Unten **fünf frei wählbare Punkte plus festes „Mehr“**. „Mehr“ klappt alles auf, was nicht in der Leiste steht. Sechs Tippflächen sind bei 360 dp Breite
   je 60 dp breit; Beschriftungen bleiben einzeilig, ein Bildtest prüft 360 dp mit großer Schrift.
-- Standard: Start, Abos, Suche, Verlauf, Mediathek. Wählbar außerdem: Später ansehen, Playlists, Offline, Warteschlange, Mitteilungen, Live, Musik, Gaming,
-  Nachrichten, Sport, Einstellungen.
+- Standard: Start, Abos, Suche, Offline, Mediathek. Wählbar außerdem: Verlauf, Live, Gaming, News, Sport, Konto, Einstellungen, Hilfe.
 - **Anheften:** Kanäle, Playlists und gemerkte Suchen, für die Leiste und als App-Kurzbefehl.
 - Anpassen direkt an Ort und Stelle: langes Tippen auf die Leiste öffnet „Leiste anpassen“, dazu der Weg über die Einstellungen. Ordnen per Ziehen und per Knopf (TalkBack).
 - „Zurücksetzen“ stellt den Standard her. Start und Einstellungen bleiben immer erreichbar, notfalls unter „Mehr“.
@@ -254,7 +252,11 @@ Meldung bei neuen Uploads · Livestreams · Einstellungen mit Suche · Update in
 
 **Dazu:** Einführung, „Neu in“, Hilfe mit Vorführungen, Diagnose, Sicherung der Einstellungen als Datei.
 
-**Entfällt:** Classic-Playerstil mit TV-Knopfreihen, TV-Einstellungen, Live-Chat (erst nach 2.0, falls er fehlt), Android unter 8.
+**Auf Wunsch dazu:** Lieblingskanäle, Livechat, Sprachregel (`docs/adr/0003-sprache.md`).
+
+**Entfällt:** Musik (eigene App), Classic-Playerstil mit TV-Knopfreihen, TV-Einstellungen, Android unter 8.
+
+**Nach 2.0:** Suche in den Einstellungen, animierte Vorführungen in der Hilfe, Speichergrenze und automatisches Aufräumen, Offline über SABR.
 
 ## 7. Hilfe in der App
 
@@ -404,6 +406,7 @@ Reihenfolge tauschen.
 
 - Neue App ohne Übernahme von Daten, Paket oder Update-Weg des alten AllTube.
 - Nur YouTube. Von der Medien-App nur Richtlinien, nicht das Design.
+- Musik entfällt. Lieblingskanäle mit Benachrichtigung kommen dazu. Übersetzt wird nur, was YouTube anbietet, nie auf dem Gerät.
 - Design nach YouTube; Schwerpunkte Videoinformationen, Suche und Filter, anpassbares Menü wie in der Musik-App.
 
 Offene Fragen: keine. Geschmacksfragen klärt die Bildabnahme in 1.4.

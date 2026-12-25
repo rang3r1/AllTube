@@ -32,6 +32,9 @@ import de.ranger.alltube.quelle.Suchfilter
 import de.ranger.alltube.quelle.Video
 import de.ranger.alltube.quelle.Videoquelle
 import de.ranger.alltube.quelle.alsParams
+import de.ranger.alltube.quelle.kanalfeedAus
+import de.ranger.alltube.quelle.nachZeit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -43,6 +46,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.net.URL
 import java.net.URLDecoder
 import java.util.Base64
 
@@ -86,7 +90,21 @@ object YtZugang : Videoquelle {
     suspend fun suche(text: String, params: String?): Liste = aufruf { liste(YtBruecke.suche(text, params)) }
     override suspend fun suchvorschlaege(text: String): List<String> = daneben { dienste.contentService.getSearchTags(text).orEmpty().filterNotNull() }
     override suspend fun abos() = imKonto { liste(listOf(dienste.contentService.subscriptions)) }
-    override suspend fun neuesVon(kanalIds: List<String>) = if (kanalIds.isEmpty()) Liste(emptyList()) else aufruf { liste(listOf(dienste.contentService.getRssFeed(*kanalIds.toTypedArray()))) }
+    /**
+     * Nicht getRssFeed aus MediaServiceCore: Das wirft alles weg, was nicht auf der Startseite des Kanals steht.
+     * shortcut: zwei Abrufe je Kanal nacheinander, bei sehr vielen Lieblingen ohne Konto langsam.
+     */
+    override suspend fun neuesVon(kanalIds: List<String>): Liste {
+        val je = kanalIds.map { id ->
+            try {
+                val feed = daneben { runCatching { kanalfeedAus(URL("https://www.youtube.com/feeds/videos.xml?channel_id=$id").readText()) }.getOrNull() }
+                Result.success(kanalVideos(id, Kanalsortierung.NEUESTE).videos.take(15).map { it.copy(kanalId = id) } to feed)
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { Result.failure(e) }
+        }
+        // Ein gestörter Kanal nimmt den anderen nichts weg
+        if (je.isNotEmpty() && je.all { it.isFailure }) je.first().getOrThrow()
+        return Liste(nachZeit(je.mapNotNull { it.getOrNull() }))
+    }
     override suspend fun verlauf() = imKonto { liste(listOf(dienste.contentService.history)) }
     override suspend fun playlist(id: String) = imKonto { liste(YtBruecke.kanal("VL$id")) }
     override suspend fun kanalsuche(id: String, text: String) = aufruf { liste(listOf(dienste.contentService.getChannelSearch(id, text))) }
@@ -124,7 +142,7 @@ object YtZugang : Videoquelle {
         videoId?.let { v ->
             val bild = cardImageUrl ?: "https://i.ytimg.com/vi/$v/mqdefault.jpg"
             return Video(
-                v, title.orEmpty(), unterzeile, maxOf(0, durationMs), bild, isLive, author?.ifEmpty { null }, channelId?.takeIf { it.startsWith("UC") },
+                v, title.orEmpty(), unterzeile, maxOf(0, durationMs), bild, isLive, author?.substringBefore(" • @")?.ifEmpty { null }, channelId?.takeIf { it.startsWith("UC") },
                 percentWatched.coerceIn(0, 100), isShorts, isUpcoming, feedbackToken,
             )
         }

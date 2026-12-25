@@ -46,12 +46,15 @@ private const val SAMMEL = 2
 private const val EINZELN = 8
 private const val GEMERKT = 1_000
 
-/** [bekannt] ist null beim ersten Lauf; der meldet nichts, sonst käme der ganze Feed auf einmal. */
-fun neueVideos(feed: List<Video>, bekannt: Set<String>?, e: Einstellungen): List<Video> {
+/**
+ * [bekannt] ist null beim ersten Lauf; der meldet nichts, sonst käme der ganze Feed auf einmal. Aus demselben Grund schweigen
+ * Kanäle, die nicht in [kanaele] stehen, also seit dem letzten Lauf dazugekommen sind; null heißt alle melden.
+ */
+fun neueVideos(feed: List<Video>, bekannt: Set<String>?, e: Einstellungen, kanaele: Set<String>? = null): List<Video> {
     if (bekannt == null || e.meldungen == Meldewahl.AUS) return emptyList()
     val stumm = e.ausgeblendet.map { it.id }.toSet()
     return feed.filter { v ->
-        v.id !in bekannt && !v.geplant && v.kanalId !in stumm && (e.meldeShorts || !v.short) && (e.meldungen == Meldewahl.ALLE || e.istLiebling(v.kanalId))
+        v.id !in bekannt && (kanaele == null || v.kanalId in kanaele) && !v.geplant && v.kanalId !in stumm && (e.meldeShorts || !v.short) && (e.meldungen == Meldewahl.ALLE || e.istLiebling(v.kanalId))
     }
 }
 
@@ -63,13 +66,16 @@ class NeueVideos(context: Context, werte: WorkerParameters) : CoroutineWorker(co
     override suspend fun doWork(): Result {
         val app = applicationContext as AllTubeApp
         if (app.einstellungen.meldungen == Meldewahl.AUS) return Result.success()
-        val feed = try { if (app.quelle.angemeldet()) app.quelle.abos().videos else app.quelle.neuesVon(app.einstellungen.lieblinge.map { it.id }).videos } catch (e: CancellationException) { throw e } catch (e: Exception) { return Result.retry() }
+        val lieblinge = app.einstellungen.lieblinge.map { it.id }.toSet()
+        var konto = false
+        val feed = try { konto = app.quelle.angemeldet(); if (konto) app.quelle.abos().videos else app.quelle.neuesVon(lieblinge.toList()).videos } catch (e: CancellationException) { throw e } catch (e: Exception) { return Result.retry() }
         if (feed.isEmpty()) return Result.success()
         val prefs = app.getSharedPreferences("meldungen", Context.MODE_PRIVATE)
         val bekannt = prefs.getString("bekannt", null)?.let { JSONArray(it).texte().toSet() }
-        val neu = neueVideos(feed, bekannt, app.einstellungen)
+        val gleicheQuelle = prefs.getBoolean("konto", konto) == konto
+        val neu = neueVideos(feed, bekannt.takeIf { gleicheQuelle }, app.einstellungen, if (konto) null else prefs.getStringSet("kanaele", emptySet()))
         // Erst merken: Lieber eine Meldung verpassen als dieselbe stündlich wiederholen
-        prefs.edit().putString("bekannt", JSONArray(gemerkt(feed, bekannt)).toString()).commit()
+        prefs.edit().putString("bekannt", JSONArray(gemerkt(feed, bekannt)).toString()).putBoolean("konto", konto).putStringSet("kanaele", lieblinge).commit()
         melden(app, neu)
         return Result.success()
     }
@@ -88,7 +94,7 @@ private suspend fun melden(app: AllTubeApp, neu: List<Video>) {
     if (neu.isEmpty() || Build.VERSION.SDK_INT >= 33 && app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
     val m = app.getSystemService(NotificationManager::class.java)
     m.createNotificationChannel(NotificationChannel(KANAL, app.getString(R.string.kanal_neue), NotificationManager.IMPORTANCE_DEFAULT))
-    fun bau() = Notification.Builder(app, KANAL).setSmallIcon(R.drawable.ic_meldung).setGroup(GRUPPE).setAutoCancel(true)
+    fun bau() = Notification.Builder(app, KANAL).setSmallIcon(R.drawable.ic_neu).setGroup(GRUPPE).setAutoCancel(true)
     neu.take(EINZELN).forEach { v ->
         val bild = bild(v.bildUrl)
         val auf = PendingIntent.getActivity(app, v.id.hashCode(), Intent(Intent.ACTION_VIEW, Uri.parse("https://youtu.be/${v.id}"), app, MainActivity::class.java).putExtra("titel", v.titel), PendingIntent.FLAG_IMMUTABLE)
