@@ -79,6 +79,9 @@ sealed interface Blatt {
     data object Themen : Blatt
     /** Neues Thema, oder [alt] ändern; [vorlage] füllt die Suchwörter. */
     data class Thema(val alt: Startthema.Eigen? = null, val vorlage: String = "", val filter: Suchfilter = Suchfilter()) : Blatt
+    /** Neues Thema aus Kanälen, auf Wunsch schon mit [kanal], oder [alt] ändern. */
+    data class Gruppe(val alt: Startthema.Gruppe? = null, val kanal: Kanal? = null) : Blatt
+    data class Zuthema(val kanal: Kanal) : Blatt
     data object Knoepfe : Blatt
     /** Was in der Zeile unter dem Video keinen Platz hat. */
     data class Mehrknoepfe(val video: Video) : Blatt
@@ -150,7 +153,8 @@ class Steuerung(private val app: AllTubeApp) {
             da()?.liste ?: Liste(emptyList())
         }
     }
-    fun themaAnlegen(t: Startthema.Eigen, statt: Startthema.Eigen? = null) {
+    fun bearbeiten(t: Startthema.Benannt) { blatt = when (t) { is Startthema.Eigen -> Blatt.Thema(t); is Startthema.Gruppe -> Blatt.Gruppe(t) } }
+    fun themaAnlegen(t: Startthema.Benannt, statt: Startthema.Benannt? = null) {
         einstellungen.themen = einstellungen.themen.mit(t, statt)
         startwahl = Startknopf(t).schluessel
         hinweis(R.string.thema_gespeichert)
@@ -162,7 +166,8 @@ class Steuerung(private val app: AllTubeApp) {
     fun gehe(z: Ziel) {
         blatt = null
         gross = false
-        if (z in einstellungen.leiste || z is Ziel.Fest && z.seite.waehlbar) { stapel.clear(); stapel += z } else if (z != ziel) stapel += z
+        // Die Suche geht von überall auf und führt dorthin zurück
+        if (z in einstellungen.leiste || z is Ziel.Fest && z.seite.waehlbar && z.seite != Seite.SUCHE) { stapel.clear(); stapel += z } else if (z != ziel) stapel += z
     }
     fun kanal(k: Kanal) = gehe(Ziel.Kanalziel(k))
     fun kanal(v: Video) { v.kanalId?.let { kanal(Kanal(it, v.kanal.orEmpty())) } }

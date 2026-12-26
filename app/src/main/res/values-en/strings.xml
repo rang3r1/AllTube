@@ -18,7 +18,7 @@
     <string name="einstellungen">Settings</string>
     <string name="hilfe_start">Your favourite channels are at the top; a ring means a new video. Pick a topic below. A video you started appears as a slim row above the list; swipe it away if you no longer need it. “For you” and topics from YouTube appear once you sign in. Without internet you see your saved videos here.</string>
     <string name="hilfe_abos">Your channels are at the top, favourites first; a dot marks new videos. Below are all new videos, which you can filter by favourites, today, unwatched and live.</string>
-    <string name="hilfe_suche">Type a search or paste a YouTube link. The filter icon narrows results by type, date, length and features. “Save search” keeps it with its filters under “More”.</string>
+    <string name="hilfe_suche">The magnifier is at the top right of Home, Subscriptions and Library. Type a search or paste a YouTube link. The filter icon narrows results by type, date, length and features. “Save search” keeps it with its filters under “More”.</string>
     <string name="hilfe_offline">Saves videos on your phone. “Offline” below a video downloads right away in the quality you used last. Hold the button to choose the quality or audio only. Saved videos carry a tick and always play from the phone, even with internet.</string>
     <string name="hilfe_mediathek">Videos you started, history, offline and your playlists.</string>
     <string name="hilfe_verlauf">What you watched, in your YouTube account or on this device only. You can turn history off in Settings. The search box finds videos by title and channel.</string>
@@ -31,7 +31,7 @@
     <string name="hilfe_hilfe">Explains every page of the app.</string>
     <string name="hilfe_diagnose">Lists the latest playback attempts and their results. “Copy” puts them on the clipboard, without addresses or credentials.</string>
     <string name="hilfe_leiste_titel">Customise menu</string>
-    <string name="hilfe_leiste">Hold the bar at the bottom or tap “Customise menu” under “More”. Five slots are yours to fill, everything else is under “More”.</string>
+    <string name="hilfe_leiste">Hold the bar at the bottom or tap “Customise menu” under “More”. Five slots are yours to fill, history, account and settings are otherwise under “More”. Pick live, gaming, news and sports here or as a topic on Home.</string>
     <string name="hilfe_player_titel">Video controls</string>
     <string name="hilfe_player">Double-tap left or right to skip. Hold to play at double speed. Swipe up for full screen, down to shrink. In full screen, swipe up or down on the left for brightness and on the right for volume. While seeking you see the frame and chapter; drag back to where you started and the video stays put. Hold a button below the video to customise the buttons.</string>
     <string name="hilfe_lieblinge">Tap the star on a channel. It then appears at the top of Home, its new videos are under the “Favourites” topic, and you can get a notification. If you are signed in, the channel is also subscribed.</string>
@@ -359,7 +359,14 @@
     <string name="von_start_entfernen">Remove from Home</string>
     <string name="wegraeumen">Dismiss</string>
     <string name="weitersehen_noch">Continue, %d min left</string>
-    <string name="hilfe_themen">The buttons at the top of Home are your topics. Tap plus to add one: a search with filters under your own name. Suggestions come from YouTube, your searches and channels you often watch. Use the pencil to sort, remove topics or hide single topics from YouTube. Long-press a button for a shortcut. The icon on the right switches between list, grid and large pictures.</string>
+    <string name="hilfe_themen">The buttons at the top of Home are your topics. Tap plus to add one: either a search with filters or a set of channels, such as all your tech subscriptions. You can also add a channel from its own page. Suggestions come from YouTube, your searches and channels you often watch. Use the pencil to sort, remove topics or hide single topics from YouTube. Long-press a button for a shortcut. It also lets you choose list, grid or large pictures.</string>
     <string name="verlauf_durchsuchen">Search history</string>
     <string name="verlauf_durchsucht">Searched the latest %d entries.</string>
+    <string name="abos_durchsucht">Nothing more in the latest %d subscription videos.</string>
+    <string name="kanaele">Channels</string>
+    <string name="kanaele_gewaehlt">%d channels selected</string>
+    <string name="kanaele_keine">Your subscriptions and favourites appear here. Sign in or tap the star on a channel.</string>
+    <string name="kanal_suchen">Find channel</string>
+    <string name="letzter_kanal">A topic needs at least one channel.</string>
+    <string name="zu_thema">Add to topic</string>
 </resources>

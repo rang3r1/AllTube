@@ -105,7 +105,8 @@ private val HILFEN = listOf(
 )
 
 @Composable
-fun Hilfe() = LazyColumn(Modifier.fillMaxSize()) {
+fun Hilfe(s: Steuerung) = LazyColumn(Modifier.fillMaxSize()) {
+    item { Zeile(Symbol.DIAGNOSE, stringResource(R.string.diagnose)) { s.gehe(Seite.DIAGNOSE) } }
     item { Hilfetext(null, R.string.hilfe_leiste_titel, R.string.hilfe_leiste) }
     items(HILFEN) { (symbol, titel, text) -> Hilfetext(symbol, titel, text) }
     items(Seite.entries) { Hilfetext(it.icon, it.titel, it.hilfe) }

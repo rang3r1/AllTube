@@ -16,7 +16,12 @@ class LeisteTest {
     private val kanal = Ziel.Kanalziel(Kanal("UC1", "Ein \"Kanal\"", "https://b"))
     private fun fest(vararg s: Seite) = s.map { Ziel.Fest(it) }
 
-    @Test fun ohneWahlGiltDerStandard() = assertEquals(fest(Seite.START, Seite.ABOS, Seite.SUCHE, Seite.OFFLINE, Seite.MEDIATHEK), leisteAus(null))
+    @Test fun ohneWahlGiltDerStandard() = assertEquals(fest(Seite.START, Seite.ABOS, Seite.VERLAUF, Seite.OFFLINE, Seite.MEDIATHEK), leisteAus(null))
+
+    @Test fun unterMehrStehtNurWasSonstNirgendsErreichbarIst() {
+        assertEquals(listOf(Seite.KONTO, Seite.EINSTELLUNGEN, Seite.HILFE), mehrSeiten(STANDARD))
+        assertEquals(listOf(Seite.VERLAUF, Seite.KONTO, Seite.EINSTELLUNGEN, Seite.HILFE), mehrSeiten(STANDARD.mit(2, Ziel.Fest(Seite.LIVE))))
+    }
 
     @Test fun eigeneBelegungUeberstehtDenNeustart() {
         val p = FakePrefs()
@@ -27,13 +32,13 @@ class LeisteTest {
     }
 
     @Test fun unbekanntesDoppeltesUndFestesFaelltWeg() = assertEquals(
-        fest(Seite.GAMING, Seite.START, Seite.ABOS, Seite.SUCHE, Seite.OFFLINE),
+        fest(Seite.GAMING, Seite.START, Seite.ABOS, Seite.VERLAUF, Seite.OFFLINE),
         leisteAus("""[{"seite":"GAMING"},{"seite":"MUSIK"},{"seite":"GAMING"},{"seite":"HILFE"},{"kanal":{}},5]"""),
     )
 
     @Test fun neuerPunktErsetztUndVorhandenerTauscht() {
         assertEquals(STANDARD.take(4) + kanal, STANDARD.mit(4, kanal))
-        assertEquals(fest(Seite.MEDIATHEK, Seite.ABOS, Seite.SUCHE, Seite.OFFLINE, Seite.START), STANDARD.mit(0, Ziel.Fest(Seite.MEDIATHEK)))
+        assertEquals(fest(Seite.MEDIATHEK, Seite.ABOS, Seite.VERLAUF, Seite.OFFLINE, Seite.START), STANDARD.mit(0, Ziel.Fest(Seite.MEDIATHEK)))
     }
 
     @Test fun geloestesVerschwindetAuchAusDerLeiste() {

@@ -44,6 +44,7 @@ import de.ranger.alltube.daten.Qualitaet
 import de.ranger.alltube.daten.STANDARD
 import de.ranger.alltube.daten.Seite
 import de.ranger.alltube.daten.Ziel
+import de.ranger.alltube.daten.mehrSeiten
 import de.ranger.alltube.daten.mit
 import de.ranger.alltube.daten.suchworteAus
 import de.ranger.alltube.fernseher.Tv
@@ -68,6 +69,8 @@ fun Blaetter(s: Steuerung) {
         Blatt.Menue -> Menueblatt(s, zu)
         Blatt.Themen -> Themenblatt(s, zu)
         is Blatt.Thema -> Themaneu(b, s, zu)
+        is Blatt.Gruppe -> Gruppenblatt(b, s, zu)
+        is Blatt.Zuthema -> Zuthema(b.kanal, s, zu)
         Blatt.Knoepfe -> Rahmen(stringResource(R.string.knoepfe_anpassen), zu) { Reihenfolge(Knopf.entries, s.einstellungen.knoepfe) { s.einstellungen.knoepfe = it } }
         is Blatt.Mehrknoepfe -> Rahmen(stringResource(R.string.mehr), zu) {
             knopfreihe(s.einstellungen.knoepfe, b.video.live).second.forEach { k -> Zeile(k.symbol, stringResource(k.text), if (k == Knopf.TEMPO) tempoText(s.einstellungen.tempo) else "") { zu(); s.druecken(k, b.video) } }
@@ -152,7 +155,7 @@ private fun Mehrblatt(s: Steuerung, zu: () -> Unit) = Rahmen(stringResource(R.st
             IconButton({ e.loesen(z) }) { Symbolbild(Symbol.SCHLIESSEN, stringResource(R.string.loesen)) }
         }
     }
-    Seite.entries.filter { Ziel.Fest(it) !in e.leiste }.forEach { Zeile(it.icon, stringResource(it.titel)) { s.gehe(it) } }
+    mehrSeiten(e.leiste).forEach { Zeile(it.icon, stringResource(it.titel)) { s.gehe(it) } }
     Zeile(Symbol.STIFT, stringResource(R.string.menue_anpassen)) { s.blatt = Blatt.Menue }
 }
 

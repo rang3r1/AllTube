@@ -70,6 +70,7 @@ fun <T> Chipreihe(werte: List<T>, aktiv: T?, name: @Composable (T) -> String, en
     }
 
 fun Steuerung.bereich(b: Bereich) = liste(b.name) { if (b == Bereich.FUER_DICH) themenVeraltet = true; quelle.bereich(b) }
+fun Steuerung.abovideos() = liste("abos") { quelle.abos() }
 fun Steuerung.lieblingsvideos() = liste("lieblinge") {
     // Mit Konto sind Lieblinge abonniert, der Abo-Feed ist dann der schnellere Weg
     val ausAbos = if (quelle.angemeldet()) quelle.abos().videos.filter { einstellungen.istLiebling(it.kanalId) } else emptyList()
@@ -120,7 +121,7 @@ fun Abos(s: Steuerung) {
     var f by rememberSaveable { mutableStateOf(Abofilter.ALLE) }
     val lieblinge = s.einstellungen.lieblinge
     LaunchedEffect(s.angemeldet) { s.aboKanaeleLaden() }
-    Kopfzeile(stringResource(R.string.abos_titel), s) { Ansichtsknopf(s) }
+    Kopfzeile(stringResource(R.string.abos_titel), s) { Ansichtsknopf(s); Lupe(s) }
     if (s.angemeldet == null) return Laedt()
     if (s.angemeldet == false && lieblinge.isEmpty()) return Hinweis(stringResource(R.string.abos_leer), stringResource(R.string.anmelden)) { s.gehe(Seite.KONTO) }
     val abos = s.aboKanaele.orEmpty()
@@ -131,7 +132,7 @@ fun Abos(s: Steuerung) {
         items(kanaele, key = { it.id }) { Kanalzeile(it, s) }
     }
     val nurLieblinge = f == Abofilter.LIEBLINGE || s.angemeldet == false
-    val stand = if (nurLieblinge) s.lieblingsvideos() else s.liste("abos") { s.quelle.abos() }
+    val stand = if (nurLieblinge) s.lieblingsvideos() else s.abovideos()
     val filter: (Eintrag) -> Boolean = { e ->
         e !is Video || when (f) {
             Abofilter.ALLE, Abofilter.LIEBLINGE -> true
@@ -166,7 +167,7 @@ fun Mediathek(s: Steuerung) {
     val angefangen = verlauf.values.filter { it.prozent < 95 }.sortedByDescending { it.zeit }.take(12).map { it.video }
     val playlists = s.liste("playlists") { Liste(if (s.quelle.angemeldet()) s.quelle.playlists() else emptyList()) }
     var neu by remember { mutableStateOf(false) }
-    Kopfzeile(stringResource(R.string.mediathek), s) { IconButton({ s.gehe(Seite.EINSTELLUNGEN) }) { Symbolbild(Symbol.EINSTELLUNGEN, stringResource(R.string.einstellungen)) } }
+    Kopfzeile(stringResource(R.string.mediathek), s) { Lupe(s); IconButton({ s.gehe(Seite.EINSTELLUNGEN) }) { Symbolbild(Symbol.EINSTELLUNGEN, stringResource(R.string.einstellungen)) } }
     Eintragsliste(playlists, s, stringResource(if (s.angemeldet == true) R.string.liste_leer else R.string.mediathek_konto), ohneNetz = { OhneNetz(s) { playlists.neu() } }) {
         if (angefangen.isNotEmpty()) item(key = "weiter-sehen", span = volleBreite) {
             Column(Modifier.padding(bottom = 12.dp)) {
@@ -273,6 +274,7 @@ private fun Kanalinhalt(z: Ziel.Kanalziel, s: Steuerung) {
     val k = Kanal(z.kanal.id, z.kanal.name.ifEmpty { angaben?.kanal.orEmpty() }, z.kanal.bildUrl ?: angaben?.kanalBild)
     Kopfzeile(k.name, s) {
         IconButton({ fragt = true }) { Symbolbild(Symbol.SUCHE, stringResource(R.string.im_kanal_suchen)) }
+        IconButton({ s.blatt = Blatt.Zuthema(k) }) { Symbolbild(Symbol.MERKEN, stringResource(R.string.zu_thema)) }
         Anheften(Ziel.Kanalziel(k.copy(zusatz = "", neu = false)), s)
         IconButton({ s.teilen(k.name, "https://www.youtube.com/channel/${k.id}") }) { Symbolbild(Symbol.TEILEN, stringResource(R.string.teilen)) }
     }

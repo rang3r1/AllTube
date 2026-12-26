@@ -62,7 +62,10 @@ import de.ranger.alltube.daten.Seite
 import de.ranger.alltube.daten.Startknopf
 import de.ranger.alltube.daten.Startthema
 import de.ranger.alltube.daten.alsSucheTauglich
+import de.ranger.alltube.daten.imAbofeed
 import de.ranger.alltube.daten.startknoepfe
+import de.ranger.alltube.daten.zeigt
+import de.ranger.alltube.quelle.Eintrag
 import de.ranger.alltube.quelle.Kanal
 import de.ranger.alltube.quelle.Video
 
@@ -86,6 +89,7 @@ fun Start(s: Steuerung) {
     val stand = s.startliste(k)
     // Erst wenn die Liste da ist: Die Quelle arbeitet nacheinander, die Themen hielten sie sonst auf
     LaunchedEffect(stand.eintraege != null, s.themenVeraltet, e.themen) { if (stand.eintraege != null && Startthema.Youtube in e.themen) s.themenLaden() }
+    if (k.thema is Startthema.Gruppe) LaunchedEffect(s.angemeldet) { s.aboKanaeleLaden() }
     val lieblinge = if (e.lieblinge.isEmpty()) null else s.lieblingsvideos()
     LaunchedEffect(lieblinge) { if (lieblinge?.eintraege == null) lieblinge?.neu() }
     val kopf = remember { Weichkopf() }
@@ -106,11 +110,12 @@ fun Start(s: Steuerung) {
                 item(key = "neu") { IconButton({ s.blatt = Blatt.Thema() }) { Symbolbild(Symbol.PLUS, stringResource(R.string.thema_neu)) } }
                 item(key = "anpassen") { IconButton({ s.blatt = Blatt.Themen }) { Symbolbild(Symbol.STIFT, stringResource(R.string.themen_anpassen)) } }
             }
-            Ansichtsknopf(s)
+            Lupe(s)
         }
         val update by s.updates.stand.collectAsStateWithLifecycle()
-        val nurVideos = k.thema is Startthema.Eigen
-        Eintragsliste(stand, s, nur = { !nurVideos || it is Video }, ohneNetz = { OhneNetz(s) { stand.neu() } }) {
+        val nur: (Eintrag) -> Boolean = when (val t = k.thema) { is Startthema.Eigen -> { x -> x is Video }; is Startthema.Gruppe -> t::zeigt; else -> { _ -> true } }
+        val gruppe = k.thema is Startthema.Gruppe
+        Eintragsliste(stand, s, nur = nur, vonSelbst = if (gruppe) 600 else 100, wenig = stringResource(if (gruppe) R.string.abos_durchsucht else R.string.wenig_treffer, stand.eintraege?.size ?: 0), ohneNetz = { OhneNetz(s) { stand.neu() } }) {
             update?.let { u ->
                 item(key = "update", span = volleBreite) {
                     Hinweiskarte(stringResource(R.string.update_titel, u.update.version), u.prozent?.let { stringResource(R.string.prozent, it) } ?: if (u.fehler) stringResource(R.string.update_fehler) else u.update.hinweise, stringResource(R.string.update_laden)) { s.updates.laden() }
@@ -125,6 +130,7 @@ fun Start(s: Steuerung) {
 private fun Steuerung.startliste(k: Startknopf): Listenstand = when (val t = k.thema) {
     is Startthema.Fest -> bereich(t.bereich)
     is Startthema.Eigen -> liste("thema:${t.text}:${t.filter}") { quelle.suche(t.text, t.filter) }
+    is Startthema.Gruppe -> t.kanaele.map { it.id }.let { ids -> if (t.imAbofeed(angemeldet == true, aboKanaele)) abovideos() else liste("gruppe:$ids") { quelle.neuesVon(ids) } }
     Startthema.Lieblinge -> lieblingsvideos()
     Startthema.Youtube -> themenliste(k.youtube.orEmpty())
 }
@@ -132,7 +138,7 @@ private fun Steuerung.startliste(k: Startknopf): Listenstand = when (val t = k.t
 @Composable
 fun Startthema.anzeige(): String = when (this) {
     is Startthema.Fest -> stringResource(bereich.text)
-    is Startthema.Eigen -> name
+    is Startthema.Benannt -> name
     Startthema.Lieblinge -> stringResource(R.string.lieblinge)
     Startthema.Youtube -> stringResource(R.string.themen_youtube)
 }
@@ -155,7 +161,7 @@ private fun Themenknopf(k: Startknopf, an: Boolean, s: Steuerung) {
             @Composable fun Punkt(text: Int, tun: () -> Unit) = DropdownMenuItem({ Text(stringResource(text)) }, { menue = false; tun() })
             val t = k.thema
             val yt = k.youtube
-            if (t is Startthema.Eigen) Punkt(R.string.bearbeiten) { s.blatt = Blatt.Thema(t) }
+            if (t is Startthema.Benannt) Punkt(R.string.bearbeiten) { s.bearbeiten(t) }
             if (yt != null) {
                 if (alsSucheTauglich(yt)) Punkt(R.string.thema_behalten) { s.themaAnlegen(Startthema.Eigen(yt, yt)) }
                 Punkt(R.string.ausblenden) { e.youtubeThema(yt, false); s.hinweis(R.string.thema_ausgeblendet) }
@@ -164,6 +170,9 @@ private fun Themenknopf(k: Startknopf, an: Boolean, s: Steuerung) {
         }
     }
 }
+
+@Composable
+fun Lupe(s: Steuerung) = IconButton({ s.gehe(Seite.SUCHE) }) { Symbolbild(Symbol.SUCHE, stringResource(R.string.suche)) }
 
 /** Ein Tipp schaltet reihum weiter. */
 @Composable

@@ -233,15 +233,15 @@ bietet die App nicht an (`docs/adr/0002-suchfilter.md`).
 
 Übernommen aus der Musik-App, dort mit vier Punkten:
 
-- Unten **fünf frei wählbare Punkte plus festes „Mehr“**. „Mehr“ klappt alles auf, was nicht in der Leiste steht. Sechs Tippflächen sind bei 360 dp Breite
+- Unten **fünf frei wählbare Punkte plus festes „Mehr“**. „Mehr“ zeigt Angeheftetes, Konto, Einstellungen, Hilfe und was sonst nicht in der Leiste steht; Live, Gaming, News und Sport nur als Thema oder Leistenplatz, Diagnose in der Hilfe. Sechs Tippflächen sind bei 360 dp Breite
   je 60 dp breit; Beschriftungen bleiben einzeilig, ein Bildtest prüft 360 dp mit großer Schrift.
-- Standard: Start, Abos, Suche, Offline, Mediathek. Wählbar außerdem: Verlauf, Live, Gaming, News, Sport, Konto, Einstellungen, Hilfe.
+- Standard: Start, Abos, Verlauf, Offline, Mediathek. Die Suche liegt als Lupe oben rechts auf Start, Abos und Mediathek. Wählbar außerdem: Suche, Live, Gaming, News, Sport, Konto, Einstellungen, Hilfe.
 - **Anheften:** Kanäle, Playlists und gemerkte Suchen, für die Leiste und als App-Kurzbefehl.
 - Anpassen direkt an Ort und Stelle: langes Tippen auf die Leiste öffnet „Leiste anpassen“, dazu der Weg über die Einstellungen. Ordnen per Ziehen und per Knopf (TalkBack).
 - „Zurücksetzen“ stellt den Standard her. Start und Einstellungen bleiben immer erreichbar, notfalls unter „Mehr“.
 
 Zusätzlich im selben Muster, weil YouTube dort ebenfalls Reihen zeigt:
-- **Themen auf Start:** Für dich, Lieblinge, eigene Themen (Suche samt Filtern unter eigenem Namen) und die persönlichen Reihen, die YouTube dem Konto liefert. Reihenfolge frei,
+- **Themen auf Start:** Für dich, Lieblinge, eigene Themen (Suche samt Filtern oder eine Auswahl von Kanälen, siehe [0005](../../adr/0005-kanalgruppen.md)) und die persönlichen Reihen, die YouTube dem Konto liefert. Reihenfolge frei,
   YouTubes Themen einzeln oder ganz ausblendbar. Gaming, News, Sport und Live sind ab Werk aus. Vorschläge kommen von YouTube, aus Suchen und oft gesehenen Kanälen; ausgewertet wird auf dem Gerät.
   Darüber die Lieblingskanäle (Ring = neues Video), darunter das zuletzt angefangene Video. Listen wahlweise kompakt (Standard), als Raster oder mit großen Bildern.
   Die Themenknöpfe der YouTube-App selbst sind nicht erreichbar: Web- und Handyzugang lehnen die TV-Anmeldung ab.

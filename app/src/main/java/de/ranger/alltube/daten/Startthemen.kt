@@ -1,7 +1,10 @@
 package de.ranger.alltube.daten
 
 import de.ranger.alltube.quelle.Bereich
+import de.ranger.alltube.quelle.Eintrag
+import de.ranger.alltube.quelle.Kanal
 import de.ranger.alltube.quelle.Suchfilter
+import de.ranger.alltube.quelle.Video
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -11,8 +14,12 @@ enum class Ansicht { LISTE, RASTER, GROSS }
 /** Was in der Knopfzeile der Startseite steht, in der Reihenfolge des Nutzers. */
 sealed interface Startthema {
     data class Fest(val bereich: Bereich) : Startthema
+    /** Vom Nutzer angelegt; der Name ist eindeutig. */
+    sealed interface Benannt : Startthema { val name: String }
     /** Eine gemerkte Suche unter eigenem Namen. */
-    data class Eigen(val name: String, val text: String, val filter: Suchfilter = Suchfilter()) : Startthema
+    data class Eigen(override val name: String, val text: String, val filter: Suchfilter = Suchfilter()) : Benannt
+    /** Neue Videos nur dieser Kanäle, siehe docs/adr/0005. */
+    data class Gruppe(override val name: String, val kanaele: List<Kanal>) : Benannt
     data object Lieblinge : Startthema
     /** Platz der persönlichen Reihen, die YouTube gerade liefert. */
     data object Youtube : Startthema
@@ -23,6 +30,7 @@ val THEMEN_AB_WERK = listOf(Startthema.Fest(Bereich.FUER_DICH), Startthema.Liebl
 fun Startthema.json(): JSONObject = when (this) {
     is Startthema.Fest -> JSONObject().put("fest", bereich.name)
     is Startthema.Eigen -> JSONObject().put("name", name).put("text", text).put("filter", filter.json())
+    is Startthema.Gruppe -> JSONObject().put("name", name).put("kanaele", JSONArray(kanaele.map { it.json() }))
     Startthema.Lieblinge -> JSONObject().put("art", "lieblinge")
     Startthema.Youtube -> JSONObject().put("art", "youtube")
 }
@@ -30,6 +38,7 @@ fun Startthema.json(): JSONObject = when (this) {
 fun themenAus(text: String?): List<Startthema> = if (text == null) THEMEN_AB_WERK else objekte(text) { o ->
     when {
         o.has("fest") -> wert<Bereich>(o.getString("fest"))?.let { Startthema.Fest(it) }
+        o.has("kanaele") -> Startthema.Gruppe(o.getString("name"), objekte(o.getJSONArray("kanaele").toString()) { kanalAus(it) })
         o.has("text") -> Startthema.Eigen(o.getString("name"), o.getString("text"), filterAus(o.getJSONObject("filter")))
         o.optString("art") == "lieblinge" -> Startthema.Lieblinge
         o.optString("art") == "youtube" -> Startthema.Youtube
@@ -38,19 +47,24 @@ fun themenAus(text: String?): List<Startthema> = if (text == null) THEMEN_AB_WER
 }
 
 /** Neues vor YouTubes Themen; [statt] oder ein Thema gleichen Namens wird an seinem Platz ersetzt. */
-fun List<Startthema>.mit(neu: Startthema.Eigen, statt: Startthema.Eigen? = null): List<Startthema> {
-    fun gleich(t: Startthema) = t is Startthema.Eigen && t.name.equals(neu.name, true)
+fun List<Startthema>.mit(neu: Startthema.Benannt, statt: Startthema.Benannt? = null): List<Startthema> {
+    fun gleich(t: Startthema) = t is Startthema.Benannt && t.name.equals(neu.name, true)
     val platz = indexOfFirst { it == statt }.takeIf { it >= 0 } ?: indexOfFirst(::gleich).takeIf { it >= 0 }
     if (platz != null) return mapIndexedNotNull { i, t -> if (i == platz) neu else t.takeUnless(::gleich) }
     val vor = indexOf(Startthema.Youtube).takeIf { it >= 0 } ?: size
     return take(vor) + neu + drop(vor)
 }
 
+fun Startthema.Gruppe.umschalten(k: Kanal) = copy(kanaele = if (kanaele.any { it.id == k.id }) kanaele.filter { it.id != k.id } else kanaele + k.copy(zusatz = "", neu = false))
+fun Startthema.Gruppe.zeigt(e: Eintrag) = e is Video && kanaele.any { it.id == e.kanalId }
+/** Sonst fehlten nicht abonnierte Kanäle; [abos] ist null, solange die Liste lädt. */
+fun Startthema.Gruppe.imAbofeed(angemeldet: Boolean, abos: List<Kanal>?) = angemeldet && (abos == null || kanaele.all { k -> abos.any { it.id == k.id } })
+
 /** Ein Knopf; [youtube] nennt die Reihe, wenn [thema] nur YouTubes Platz ist. */
 data class Startknopf(val thema: Startthema, val youtube: String? = null) {
     val schluessel get() = when (thema) {
         is Startthema.Fest -> "fest:${thema.bereich.name}"
-        is Startthema.Eigen -> "eigen:${thema.name.lowercase()}"
+        is Startthema.Benannt -> "eigen:${thema.name.lowercase()}"
         Startthema.Lieblinge -> "lieblinge"
         Startthema.Youtube -> "yt:$youtube"
     }
@@ -59,11 +73,11 @@ data class Startknopf(val thema: Startthema, val youtube: String? = null) {
 private fun List<String>.hat(name: String) = any { it.equals(name, true) }
 
 fun startknoepfe(themen: List<Startthema>, youtube: List<String>, ausgeblendet: List<String>, angemeldet: Boolean, lieblinge: Boolean): List<Startknopf> {
-    val eigene = themen.filterIsInstance<Startthema.Eigen>().map { it.name }
+    val eigene = themen.filterIsInstance<Startthema.Benannt>().map { it.name }
     return themen.flatMap { t ->
         when (t) {
             is Startthema.Fest -> if (t.bereich == Bereich.FUER_DICH && !angemeldet) emptyList() else listOf(Startknopf(t))
-            is Startthema.Eigen -> listOf(Startknopf(t))
+            is Startthema.Benannt -> listOf(Startknopf(t))
             Startthema.Lieblinge -> if (lieblinge) listOf(Startknopf(t)) else emptyList()
             Startthema.Youtube -> if (!angemeldet) emptyList() else youtube.filter { !ausgeblendet.hat(it) && !eigene.hat(it) }.map { Startknopf(t, it) }
         }

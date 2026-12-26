@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.ranger.alltube.R
+import de.ranger.alltube.daten.Ansicht
 import de.ranger.alltube.daten.Grund
 import de.ranger.alltube.daten.Startthema
 import de.ranger.alltube.daten.THEMEN_AB_WERK
@@ -37,7 +38,7 @@ fun Themenblatt(s: Steuerung, zu: () -> Unit) = Rahmen(stringResource(R.string.t
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(t.anzeige(), Modifier.weight(1f))
                 if (i > 0) IconButton({ e.themen = e.themen.toMutableList().apply { add(i - 1, removeAt(i)) } }) { Symbolbild(Symbol.HOCH, stringResource(R.string.nach_oben)) }
-                if (t is Startthema.Eigen) IconButton({ s.blatt = Blatt.Thema(t) }) { Symbolbild(Symbol.STIFT, stringResource(R.string.bearbeiten)) }
+                if (t is Startthema.Benannt) IconButton({ s.bearbeiten(t) }) { Symbolbild(Symbol.STIFT, stringResource(R.string.bearbeiten)) }
                 IconButton({ e.themen -= t }) { Symbolbild(Symbol.SCHLIESSEN, stringResource(R.string.entfernen, t.anzeige())) }
             }
         }
@@ -50,6 +51,8 @@ fun Themenblatt(s: Steuerung, zu: () -> Unit) = Rahmen(stringResource(R.string.t
             Row(Modifier.padding(horizontal = 12.dp)) { Schalter(n, "", e.youtubeAus.none { it.equals(n, true) }) { e.youtubeThema(n, it) } }
         }
     }
+    Abschnittstitel(stringResource(R.string.ansicht), Modifier.padding(horizontal = 12.dp))
+    Row(Modifier.padding(horizontal = 12.dp)) { Chipreihe(Ansicht.entries, e.ansicht, { stringResource(it.text) }) { e.ansicht = it } }
     val fehlt = (THEMEN_AB_WERK + Bereich.entries.map { Startthema.Fest(it) }).distinct() - e.themen.toSet()
     if (fehlt.isNotEmpty()) {
         Abschnittstitel(stringResource(R.string.themen_weitere), Modifier.padding(horizontal = 12.dp))
@@ -64,6 +67,7 @@ fun Themaneu(b: Blatt.Thema, s: Steuerung, zu: () -> Unit) = Rahmen(stringResour
     var name by remember(b) { mutableStateOf(b.alt?.name.orEmpty()) }
     var filter by remember(b) { mutableStateOf(b.alt?.filter ?: b.filter) }
     var filterblatt by remember { mutableStateOf(false) }
+    if (b.alt == null && b.vorlage.isEmpty()) Row(Modifier.padding(horizontal = 12.dp)) { Themenart(false, s) }
     val feld = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp)
     OutlinedTextField(text, { text = it }, feld, label = { Text(stringResource(R.string.suchworte)) }, singleLine = true)
     OutlinedTextField(name, { name = it }, feld, label = { Text(stringResource(R.string.thema_name)) }, placeholder = { Text(text) }, singleLine = true)
@@ -80,7 +84,7 @@ fun Themaneu(b: Blatt.Thema, s: Steuerung, zu: () -> Unit) = Rahmen(stringResour
     if (b.alt == null && b.vorlage.isEmpty()) {
         val v = vorschlaege(
             s.themen.map { it.titel }.filter { n -> e.youtubeAus.none { it.equals(n, true) } }, e.letzteSuchen, kontosuchen,
-            s.verlauf.alle.value.values.map { it.video.kanal }, e.themen.filterIsInstance<Startthema.Eigen>().map { it.name },
+            s.verlauf.alle.value.values.map { it.video.kanal }, e.themen.filterIsInstance<Startthema.Benannt>().map { it.name },
         )
         if (v.isNotEmpty()) Abschnittstitel(stringResource(R.string.passt_zu_dir), Modifier.padding(horizontal = 12.dp))
         v.forEach { x ->

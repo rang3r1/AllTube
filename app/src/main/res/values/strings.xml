@@ -18,7 +18,7 @@
     <string name="einstellungen">Einstellungen</string>
     <string name="hilfe_start">Oben stehen deine Lieblingskanäle, ein Ring zeigt ein neues Video. Darunter wählst du ein Thema. Ein angefangenes Video steht als schmale Zeile über der Liste; wische es weg, wenn du es nicht mehr brauchst. „Für dich“ und YouTubes Themen erscheinen, sobald du angemeldet bist. Ohne Internet stehen hier deine gespeicherten Videos.</string>
     <string name="hilfe_abos">Oben stehen deine Kanäle, Lieblinge zuerst; ein Punkt zeigt neue Videos. Darunter alle neuen Videos, filterbar nach Lieblingen, heute, ungesehen und live.</string>
-    <string name="hilfe_suche">Suchwort eingeben oder einen YouTube-Link einfügen. Das Filtersymbol grenzt nach Art, Zeitraum, Länge und Merkmalen ein. „Suche merken“ legt sie samt Filtern unter „Mehr“ ab.</string>
+    <string name="hilfe_suche">Die Lupe steht oben rechts auf Start, bei Abos und in der Mediathek. Suchwort eingeben oder einen YouTube-Link einfügen. Das Filtersymbol grenzt nach Art, Zeitraum, Länge und Merkmalen ein. „Suche merken“ legt sie samt Filtern unter „Mehr“ ab.</string>
     <string name="hilfe_offline">Speichert Videos auf dem Handy. „Offline“ unter dem Video lädt sofort in der zuletzt gewählten Qualität. Halte den Knopf gedrückt, um Qualität oder nur Ton zu wählen. Gespeichertes trägt einen Haken und spielt immer vom Handy, auch mit Internet.</string>
     <string name="hilfe_mediathek">Angefangene Videos, Verlauf, Offline und deine Playlists.</string>
     <string name="hilfe_verlauf">Was du gesehen hast, im YouTube-Konto oder nur auf diesem Gerät. Unter Einstellungen lässt sich der Verlauf abschalten. Das Suchfeld findet Videos nach Titel und Kanal.</string>
@@ -31,7 +31,7 @@
     <string name="hilfe_hilfe">Erklärt jede Seite der App.</string>
     <string name="hilfe_diagnose">Listet die letzten Wiedergabeversuche mit ihrem Ergebnis. „Kopieren“ legt sie in die Zwischenablage, ohne Adressen und Zugangsdaten.</string>
     <string name="hilfe_leiste_titel">Menü anpassen</string>
-    <string name="hilfe_leiste">Halte die Leiste unten gedrückt oder tippe unter „Mehr“ auf „Menü anpassen“. Fünf Plätze sind frei belegbar, alles andere steht unter „Mehr“.</string>
+    <string name="hilfe_leiste">Halte die Leiste unten gedrückt oder tippe unter „Mehr“ auf „Menü anpassen“. Fünf Plätze sind frei belegbar, Verlauf, Konto und Einstellungen stehen sonst unter „Mehr“. Live, Gaming, News und Sport wählst du hier oder als Thema auf Start.</string>
     <string name="hilfe_player_titel">Video bedienen</string>
     <string name="hilfe_player">Doppeltipp links oder rechts springt. Gedrückt halten spielt doppelt so schnell. Nach oben wischen öffnet das Vollbild, nach unten verkleinert. Im Vollbild regelt senkrechtes Wischen links die Helligkeit und rechts die Lautstärke. Beim Spulen siehst du Bild und Kapitel; ziehst du zurück zur Ausgangsstelle, bleibt das Video dort. Halte einen Knopf unter dem Video gedrückt, um die Knöpfe anzupassen.</string>
     <string name="hilfe_lieblinge">Tippe bei einem Kanal auf den Stern. Er steht dann oben auf Start, neue Videos findest du unter dem Thema „Lieblinge“, und du bekommst auf Wunsch eine Benachrichtigung. Bist du angemeldet, wird der Kanal auch abonniert.</string>
@@ -359,7 +359,14 @@
     <string name="von_start_entfernen">Von Start entfernen</string>
     <string name="wegraeumen">Wegräumen</string>
     <string name="weitersehen_noch">Weitersehen, noch %d min</string>
-    <string name="hilfe_themen">Die Knöpfe oben auf Start sind deine Themen. Mit dem Plus legst du ein neues an: eine Suche mit Filtern unter deinem Namen. Vorschläge kommen von YouTube, aus deinen Suchen und von oft gesehenen Kanälen. Mit dem Stift sortierst du, nimmst Themen weg oder blendest einzelne Themen von YouTube aus. Schneller geht es, wenn du einen Knopf lange antippst. Das Symbol rechts wechselt zwischen Liste, Raster und großen Bildern.</string>
+    <string name="hilfe_themen">Die Knöpfe oben auf Start sind deine Themen. Mit dem Plus legst du ein neues an: entweder eine Suche mit Filtern oder eine Auswahl von Kanälen, etwa alle Technik-Abos. Kanäle fügst du auch auf der Kanalseite hinzu. Vorschläge kommen von YouTube, aus deinen Suchen und von oft gesehenen Kanälen. Mit dem Stift sortierst du, nimmst Themen weg oder blendest einzelne Themen von YouTube aus. Schneller geht es, wenn du einen Knopf lange antippst. Dort wählst du auch zwischen Liste, Raster und großen Bildern.</string>
     <string name="verlauf_durchsuchen">Verlauf durchsuchen</string>
     <string name="verlauf_durchsucht">Die neuesten %d Einträge sind durchsucht.</string>
+    <string name="abos_durchsucht">In den neuesten %d Abo-Videos ist nicht mehr dabei.</string>
+    <string name="kanaele">Kanäle</string>
+    <string name="kanaele_gewaehlt">%d Kanäle gewählt</string>
+    <string name="kanaele_keine">Hier stehen deine Abos und Lieblinge. Melde dich an oder tippe bei einem Kanal auf den Stern.</string>
+    <string name="kanal_suchen">Kanal suchen</string>
+    <string name="letzter_kanal">Ein Thema braucht mindestens einen Kanal.</string>
+    <string name="zu_thema">Zu Thema hinzufügen</string>
 </resources>

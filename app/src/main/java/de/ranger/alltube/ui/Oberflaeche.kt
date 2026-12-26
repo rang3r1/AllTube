@@ -182,7 +182,7 @@ private fun Inhalt(ziel: Ziel, s: Steuerung) {
                 Seite.SPORT -> Bereichsliste(Bereich.SPORT, s)
                 Seite.KONTO -> Kontoseite(s)
                 Seite.EINSTELLUNGEN -> Einstellungsseite(s)
-                Seite.HILFE -> Hilfe()
+                Seite.HILFE -> Hilfe(s)
                 Seite.DIAGNOSE -> Diagnose(s)
             }
         }

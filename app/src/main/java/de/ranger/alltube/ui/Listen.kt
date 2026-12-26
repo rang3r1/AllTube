@@ -37,8 +37,10 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -168,7 +170,7 @@ val volleBreite: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() 
 
 /**
  * Liste mit Nachladen beim Scrollen und Ziehen zum Auffrischen; auf breiten Bildschirmen mehrere Spalten.
- * Bei wenigen Treffern lädt sie bis [vonSelbst] Einträge allein nach. [zeile] erzwingt die Liste, sonst gilt die Ansicht aus den Einstellungen. [alles] zeigt auch, was die Einstellungen sonst ausblenden, etwa im Verlauf. [kopf] scrollt mit.
+ * Bei wenigen Treffern lädt sie [vonSelbst] Einträge allein nach, je Tipp auf „Mehr laden“ noch einmal so viele. [zeile] erzwingt die Liste, sonst gilt die Ansicht aus den Einstellungen. [alles] zeigt auch, was die Einstellungen sonst ausblenden, etwa im Verlauf. [kopf] scrollt mit.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -179,6 +181,7 @@ fun Eintragsliste(
 ) {
     LaunchedEffect(stand) { if (stand.eintraege == null) stand.neu() }
     val roh = stand.eintraege
+    var grenze by remember(stand, vonSelbst) { mutableIntStateOf(vonSelbst) }
     val ansicht = if (zeile) Ansicht.LISTE else s.einstellungen.ansicht
     if (roh == null) return if (stand.fehler) ohneNetz() else Laedt()
     val da = roh.filter { (alles || s.sichtbar(it)) && nur(it) }
@@ -196,9 +199,9 @@ fun Eintragsliste(
             }
             if (stand.weiter != null) item(key = "weiter", span = volleBreite) {
                 // Verwirft ein Filter fast alles, stünde dieser Eintrag immer im Bild und lüde endlos weiter
-                val vonHand = roh.size > vonSelbst && da.size < 6
-                LaunchedEffect(stand.weiter) { if (!vonHand) stand.mehr() }
-                if (vonHand && !stand.laedt) Hinweis(wenig, stringResource(R.string.mehr_laden), Modifier.fillMaxWidth().padding(16.dp)) { stand.mehr() }
+                val vonHand = roh.size > grenze && da.size < 6
+                LaunchedEffect(stand.weiter, vonHand) { if (!vonHand) stand.mehr() }
+                if (vonHand && !stand.laedt) Hinweis(wenig, stringResource(R.string.mehr_laden), Modifier.fillMaxWidth().padding(16.dp)) { grenze = roh.size + vonSelbst }
                 else if (stand.fehler) Hinweis(stringResource(R.string.liste_fehler), stringResource(R.string.erneut), Modifier.fillMaxWidth().padding(16.dp)) { stand.mehr() } else Laedt(Modifier.fillMaxWidth().heightIn(min = 72.dp))
             } else if (da.isEmpty()) item(key = "leer", span = volleBreite) { Hinweis(leer, modifier = Modifier.fillMaxWidth().padding(32.dp)) }
         }

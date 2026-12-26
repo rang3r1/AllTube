@@ -16,22 +16,22 @@ import org.json.JSONObject
 
 const val PLAETZE = 5
 
-/** Alle festen Seiten der App, je mit Hilfetext. Nur [waehlbar] passt in die Leiste; der Rest steht immer unter „Mehr“. */
-enum class Seite(@StringRes val titel: Int, val icon: Symbol, @StringRes val hilfe: Int, val waehlbar: Boolean = true) {
+/** Alle festen Seiten der App, je mit Hilfetext. Nur [waehlbar] passt in die Leiste. Ohne [mehr] steht die Seite nicht unter „Mehr“, weil es einen näheren Weg gibt: Lupe, Themen auf Start, Hilfe. */
+enum class Seite(@StringRes val titel: Int, val icon: Symbol, @StringRes val hilfe: Int, val waehlbar: Boolean = true, val mehr: Boolean = true) {
     START(R.string.start, Symbol.START, R.string.hilfe_start),
     ABOS(R.string.abos_titel, Symbol.ABOS, R.string.hilfe_abos),
-    SUCHE(R.string.suche, Symbol.SUCHE, R.string.hilfe_suche),
+    SUCHE(R.string.suche, Symbol.SUCHE, R.string.hilfe_suche, mehr = false),
     OFFLINE(R.string.offline, Symbol.OFFLINE, R.string.hilfe_offline),
     MEDIATHEK(R.string.mediathek, Symbol.MEDIATHEK, R.string.hilfe_mediathek),
     VERLAUF(R.string.verlauf, Symbol.VERLAUF, R.string.hilfe_verlauf),
-    LIVE(R.string.live, Symbol.LIVE, R.string.hilfe_live),
-    GAMING(R.string.gaming, Symbol.GAMING, R.string.hilfe_gaming),
-    NACHRICHTEN(R.string.nachrichten, Symbol.NACHRICHTEN, R.string.hilfe_nachrichten),
-    SPORT(R.string.sport, Symbol.SPORT, R.string.hilfe_sport),
+    LIVE(R.string.live, Symbol.LIVE, R.string.hilfe_live, mehr = false),
+    GAMING(R.string.gaming, Symbol.GAMING, R.string.hilfe_gaming, mehr = false),
+    NACHRICHTEN(R.string.nachrichten, Symbol.NACHRICHTEN, R.string.hilfe_nachrichten, mehr = false),
+    SPORT(R.string.sport, Symbol.SPORT, R.string.hilfe_sport, mehr = false),
     KONTO(R.string.konto, Symbol.KONTO, R.string.hilfe_konto, waehlbar = false),
     EINSTELLUNGEN(R.string.einstellungen, Symbol.EINSTELLUNGEN, R.string.hilfe_einstellungen, waehlbar = false),
     HILFE(R.string.hilfe, Symbol.HILFE, R.string.hilfe_hilfe, waehlbar = false),
-    DIAGNOSE(R.string.diagnose, Symbol.DIAGNOSE, R.string.hilfe_diagnose, waehlbar = false),
+    DIAGNOSE(R.string.diagnose, Symbol.DIAGNOSE, R.string.hilfe_diagnose, waehlbar = false, mehr = false),
 }
 
 /** Wohin man in der App gehen kann; alles davon passt in die Leiste, Seiten nur wenn wählbar. */
@@ -42,7 +42,9 @@ sealed interface Ziel {
     data class Suchziel(val text: String, val filter: Suchfilter = Suchfilter()) : Ziel
 }
 
-val STANDARD: List<Ziel> = listOf(Seite.START, Seite.ABOS, Seite.SUCHE, Seite.OFFLINE, Seite.MEDIATHEK).map { Ziel.Fest(it) }
+val STANDARD: List<Ziel> = listOf(Seite.START, Seite.ABOS, Seite.VERLAUF, Seite.OFFLINE, Seite.MEDIATHEK).map { Ziel.Fest(it) }
+
+fun mehrSeiten(leiste: List<Ziel>) = Seite.entries.filter { it.mehr && Ziel.Fest(it) !in leiste }
 
 /** Immer genau [PLAETZE] verschiedene Punkte: Unbekanntes fällt weg, Fehlendes füllt der Standard auf. */
 fun leisteAus(text: String?): List<Ziel> =
