@@ -21,7 +21,7 @@
     <string name="hilfe_suche">Suchwort eingeben oder einen YouTube-Link einfügen. Das Filtersymbol grenzt nach Art, Zeitraum, Länge und Merkmalen ein. „Suche merken“ legt sie samt Filtern unter „Mehr“ ab.</string>
     <string name="hilfe_offline">Speichert Videos auf dem Handy. „Offline“ unter dem Video lädt sofort in der zuletzt gewählten Qualität. Halte den Knopf gedrückt, um Qualität oder nur Ton zu wählen. Gespeichertes trägt einen Haken und spielt immer vom Handy, auch mit Internet.</string>
     <string name="hilfe_mediathek">Angefangene Videos, Verlauf, Offline und deine Playlists.</string>
-    <string name="hilfe_verlauf">Was du gesehen hast, im YouTube-Konto oder nur auf diesem Gerät. Unter Einstellungen lässt sich der Verlauf abschalten.</string>
+    <string name="hilfe_verlauf">Was du gesehen hast, im YouTube-Konto oder nur auf diesem Gerät. Unter Einstellungen lässt sich der Verlauf abschalten. Das Suchfeld findet Videos nach Titel und Kanal.</string>
     <string name="hilfe_live">Laufende Livestreams. Sie lassen sich nicht offline speichern.</string>
     <string name="hilfe_gaming">Aktuelle Gaming-Videos von YouTube.</string>
     <string name="hilfe_nachrichten">Aktuelle Nachrichten von YouTube.</string>
@@ -360,4 +360,6 @@
     <string name="wegraeumen">Wegräumen</string>
     <string name="weitersehen_noch">Weitersehen, noch %d min</string>
     <string name="hilfe_themen">Die Knöpfe oben auf Start sind deine Themen. Mit dem Plus legst du ein neues an: eine Suche mit Filtern unter deinem Namen. Vorschläge kommen von YouTube, aus deinen Suchen und von oft gesehenen Kanälen. Mit dem Stift sortierst du, nimmst Themen weg oder blendest einzelne Themen von YouTube aus. Schneller geht es, wenn du einen Knopf lange antippst. Das Symbol rechts wechselt zwischen Liste, Raster und großen Bildern.</string>
+    <string name="verlauf_durchsuchen">Verlauf durchsuchen</string>
+    <string name="verlauf_durchsucht">Die neuesten %d Einträge sind durchsucht.</string>
 </resources>

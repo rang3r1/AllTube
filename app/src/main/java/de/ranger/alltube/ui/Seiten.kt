@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -24,6 +26,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,7 +39,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.ranger.alltube.R
 import de.ranger.alltube.daten.Seite
 import de.ranger.alltube.daten.Ziel
+import de.ranger.alltube.daten.passtZu
 import de.ranger.alltube.offline.Ladestand
 import de.ranger.alltube.quelle.Bereich
 import de.ranger.alltube.quelle.Details
@@ -191,16 +198,24 @@ fun Rueckfrage(titel: String, text: String, ja: String, zu: () -> Unit, aktion: 
 fun Verlaufseite(s: Steuerung) {
     var hier by rememberSaveable { mutableStateOf(false) }
     var leeren by remember { mutableStateOf(false) }
+    var suche by rememberSaveable { mutableStateOf("") }
     val lokal by s.verlauf.alle.collectAsStateWithLifecycle()
     val nurHier = hier || s.angemeldet == false
     val fern = s.liste("verlauf") { s.quelle.verlauf() }
     Kopfzeile(stringResource(R.string.verlauf), s) { IconButton({ leeren = true }) { Symbolbild(Symbol.LOESCHEN, stringResource(R.string.verlauf_leeren)) } }
     if (s.angemeldet == true) Chipreihe(listOf(false, true), hier, { stringResource(if (it) R.string.dieses_geraet else R.string.youtube_konto) }) { hier = it }
+    TextField(
+        suche, { suche = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), placeholder = { Text(stringResource(R.string.verlauf_durchsuchen)) }, leadingIcon = { Symbolbild(Symbol.SUCHE, null) },
+        trailingIcon = { if (suche.isNotEmpty()) IconButton({ suche = "" }) { Symbolbild(Symbol.SCHLIESSEN, stringResource(R.string.leeren)) } },
+        singleLine = true, shape = CircleShape, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
+    )
+    val leer = stringResource(if (suche.isBlank()) R.string.verlauf_leer else R.string.keine_treffer)
     if (!s.einstellungen.verlaufFuehren) Text(stringResource(R.string.verlauf_aus), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (nurHier) {
-        val da = lokal.values.sortedByDescending { it.zeit }
-        if (da.isEmpty()) Hinweis(stringResource(R.string.verlauf_leer)) else LazyColumn(Modifier.fillMaxSize()) { items(da, key = { it.video.id }) { Videokarte(it.video, s, zeile = true) } }
-    } else Eintragsliste(fern, s, stringResource(R.string.verlauf_leer), zeile = true, alles = true)
+        val da = lokal.values.filter { it.video.passtZu(suche) }.sortedByDescending { it.zeit }
+        if (da.isEmpty()) Hinweis(leer) else LazyColumn(Modifier.fillMaxSize()) { items(da, key = { it.video.id }) { Videokarte(it.video, s, zeile = true) } }
+    } else Eintragsliste(fern, s, leer, zeile = true, alles = true, vonSelbst = if (suche.isBlank()) 100 else 600, wenig = stringResource(R.string.verlauf_durchsucht, fern.eintraege?.size ?: 0), nur = { suche.isBlank() || it is Video && it.passtZu(suche) })
     if (leeren) Rueckfrage(stringResource(R.string.verlauf_leeren), stringResource(if (nurHier) R.string.verlauf_leeren_hier else R.string.verlauf_leeren_konto), stringResource(R.string.verlauf_leeren), { leeren = false }) {
         s.verlauf.leeren()
         if (!nurHier) s.tun(danach = fern::neu) { s.quelle.verlaufLeeren() }

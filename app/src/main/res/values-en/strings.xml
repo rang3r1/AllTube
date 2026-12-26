@@ -21,7 +21,7 @@
     <string name="hilfe_suche">Type a search or paste a YouTube link. The filter icon narrows results by type, date, length and features. “Save search” keeps it with its filters under “More”.</string>
     <string name="hilfe_offline">Saves videos on your phone. “Offline” below a video downloads right away in the quality you used last. Hold the button to choose the quality or audio only. Saved videos carry a tick and always play from the phone, even with internet.</string>
     <string name="hilfe_mediathek">Videos you started, history, offline and your playlists.</string>
-    <string name="hilfe_verlauf">What you watched, in your YouTube account or on this device only. You can turn history off in Settings.</string>
+    <string name="hilfe_verlauf">What you watched, in your YouTube account or on this device only. You can turn history off in Settings. The search box finds videos by title and channel.</string>
     <string name="hilfe_live">Current live streams. They cannot be saved offline.</string>
     <string name="hilfe_gaming">Current gaming videos from YouTube.</string>
     <string name="hilfe_nachrichten">Current news from YouTube.</string>
@@ -360,4 +360,6 @@
     <string name="wegraeumen">Dismiss</string>
     <string name="weitersehen_noch">Continue, %d min left</string>
     <string name="hilfe_themen">The buttons at the top of Home are your topics. Tap plus to add one: a search with filters under your own name. Suggestions come from YouTube, your searches and channels you often watch. Use the pencil to sort, remove topics or hide single topics from YouTube. Long-press a button for a shortcut. The icon on the right switches between list, grid and large pictures.</string>
+    <string name="verlauf_durchsuchen">Search history</string>
+    <string name="verlauf_durchsucht">Searched the latest %d entries.</string>
 </resources>

@@ -46,3 +46,9 @@ class Verlauf(private val datei: File, private val jetzt: () -> Long = System::c
         if (!neu.renameTo(datei)) { datei.delete(); neu.renameTo(datei) }
     }
 }
+
+/** Jedes Wort muss in Titel, Kanal oder Zusatzzeile stehen; der Kontoverlauf nennt den Kanal oft nur dort. */
+fun Video.passtZu(suche: String): Boolean {
+    val text = "$titel ${kanal.orEmpty()} $zusatz"
+    return suche.split(' ').all { text.contains(it, ignoreCase = true) }
+}

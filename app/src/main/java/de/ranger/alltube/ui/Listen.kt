@@ -168,12 +168,12 @@ val volleBreite: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() 
 
 /**
  * Liste mit Nachladen beim Scrollen und Ziehen zum Auffrischen; auf breiten Bildschirmen mehrere Spalten.
- * [zeile] erzwingt die Liste, sonst gilt die Ansicht aus den Einstellungen. [alles] zeigt auch, was die Einstellungen sonst ausblenden, etwa im Verlauf. [kopf] scrollt mit.
+ * Bei wenigen Treffern lädt sie bis [vonSelbst] Einträge allein nach. [zeile] erzwingt die Liste, sonst gilt die Ansicht aus den Einstellungen. [alles] zeigt auch, was die Einstellungen sonst ausblenden, etwa im Verlauf. [kopf] scrollt mit.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Eintragsliste(
-    stand: Listenstand, s: Steuerung, leer: String = stringResource(R.string.liste_leer), zeile: Boolean = false, alles: Boolean = false, playlist: Playlist? = null,
+    stand: Listenstand, s: Steuerung, leer: String = stringResource(R.string.liste_leer), zeile: Boolean = false, alles: Boolean = false, playlist: Playlist? = null, vonSelbst: Int = 100, wenig: String = stringResource(R.string.wenig_treffer),
     nur: (Eintrag) -> Boolean = { true }, ohneNetz: @Composable () -> Unit = { Hinweis(stringResource(R.string.liste_fehler), stringResource(R.string.erneut)) { stand.neu() } },
     klick: ((Video, List<Video>) -> Unit)? = null, kopf: LazyGridScope.() -> Unit = {},
 ) {
@@ -196,9 +196,9 @@ fun Eintragsliste(
             }
             if (stand.weiter != null) item(key = "weiter", span = volleBreite) {
                 // Verwirft ein Filter fast alles, stünde dieser Eintrag immer im Bild und lüde endlos weiter
-                val vonHand = roh.size > 100 && da.size < 6
+                val vonHand = roh.size > vonSelbst && da.size < 6
                 LaunchedEffect(stand.weiter) { if (!vonHand) stand.mehr() }
-                if (vonHand && !stand.laedt) Hinweis(stringResource(R.string.wenig_treffer), stringResource(R.string.mehr_laden), Modifier.fillMaxWidth().padding(16.dp)) { stand.mehr() }
+                if (vonHand && !stand.laedt) Hinweis(wenig, stringResource(R.string.mehr_laden), Modifier.fillMaxWidth().padding(16.dp)) { stand.mehr() }
                 else if (stand.fehler) Hinweis(stringResource(R.string.liste_fehler), stringResource(R.string.erneut), Modifier.fillMaxWidth().padding(16.dp)) { stand.mehr() } else Laedt(Modifier.fillMaxWidth().heightIn(min = 72.dp))
             } else if (da.isEmpty()) item(key = "leer", span = volleBreite) { Hinweis(leer, modifier = Modifier.fillMaxWidth().padding(32.dp)) }
         }
