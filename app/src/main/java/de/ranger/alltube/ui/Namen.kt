@@ -6,8 +6,11 @@ import androidx.compose.ui.res.stringResource
 import de.ranger.alltube.R
 import de.ranger.alltube.daten.Ansicht
 import de.ranger.alltube.daten.BeimVerlassen
+import de.ranger.alltube.daten.Fundort
 import de.ranger.alltube.daten.Knopf
+import de.ranger.alltube.daten.Mediathekteil
 import de.ranger.alltube.daten.Meldewahl
+import de.ranger.alltube.daten.Ordnung
 import de.ranger.alltube.daten.Qualitaet
 import de.ranger.alltube.daten.Thema
 import de.ranger.alltube.offline.Stufe
@@ -32,6 +35,16 @@ val Enum<*>.text: Int get() = when (this) {
     Stufe.P720 -> R.string.stufe_720
     Stufe.P480 -> R.string.stufe_480
     Stufe.TON -> R.string.stufe_ton
+    Mediathekteil.WEITERSEHEN -> R.string.weitersehen
+    Mediathekteil.PLAETZE -> R.string.mediathek_plaetze
+    Mediathekteil.PLAYLISTS, Fundort.PLAYLISTS -> R.string.playlists
+    Mediathekteil.OFFLINE, Fundort.OFFLINE -> R.string.offline
+    Mediathekteil.KANAELE, Fundort.KANAELE -> R.string.kanaele
+    Mediathekteil.SUCHEN -> R.string.gemerkte_suchen
+    Fundort.VERLAUF -> R.string.verlauf
+    Ordnung.STANDARD -> R.string.ordnung_standard
+    Ordnung.ZULETZT -> R.string.ordnung_zuletzt
+    Ordnung.NAME -> R.string.ordnung_name
     Ansicht.LISTE -> R.string.ansicht_liste
     Ansicht.RASTER -> R.string.ansicht_raster
     Ansicht.GROSS -> R.string.ansicht_gross

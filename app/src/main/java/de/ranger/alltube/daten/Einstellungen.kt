@@ -59,6 +59,14 @@ class Einstellungen(private val prefs: SharedPreferences) {
     var thema by wahl("thema", Thema.SYSTEM)
     var systemfarben by schalter("systemfarben", false)
 
+    // Mediathek
+    var mediathek by mehrere("mediathek", TEILE_AB_WERK)
+    var plaetze by ziele("plaetze") { if (it == null) PLAETZE_AB_WERK else zieleAus(it).take(FESTE_PLAETZE) }
+    var ordnung by wahl("ordnung", Ordnung.STANDARD)
+    var mediathekRaster by schalter("mediathekRaster", false)
+    /** Kennungen geöffneter Playlists und Kanäle, neueste zuerst. */
+    var zuletztGeoeffnet by texte("zuletztGeoeffnet")
+
     // Wiedergabe
     var qualitaetWlan by wahl("qualitaetWlan", Qualitaet.AUTO)
     var qualitaetMobil by wahl("qualitaetMobil", Qualitaet.P720)
@@ -93,6 +101,10 @@ class Einstellungen(private val prefs: SharedPreferences) {
     var offlineNurWlan by schalter("offlineNurWlan", false)
 
     var begruesst by schalter("begruesst", false)
+    var geuebt by mehrere("geuebt", emptyList<Geste>())
+    var tippsWeg by mehrere("tippsWeg", emptyList<TippArt>())
+    /** Tag des letzten beantworteten Tipps. */
+    var tippTag by zahl("tippTag", 0)
 
     fun istLiebling(kanalId: String?) = lieblinge.any { it.id == kanalId }
     fun lieblingUmschalten(k: Kanal) { lieblinge = if (istLiebling(k.id)) lieblinge.filter { it.id != k.id } else lieblinge + k.copy(zusatz = "", neu = false) }
@@ -100,6 +112,8 @@ class Einstellungen(private val prefs: SharedPreferences) {
     /** Gelöstes darf auch nicht in der Leiste bleiben. */
     fun loesen(z: Ziel) { angeheftet -= z; if (z in leiste) leiste = (leiste - z + STANDARD).distinct().take(PLAETZE) }
     fun youtubeThema(name: String, an: Boolean) { youtubeAus = youtubeAus.filter { !it.equals(name, true) } + if (an) emptyList() else listOf(name) }
+    fun geoeffnet(id: String) { if (zuletztGeoeffnet.firstOrNull() != id) zuletztGeoeffnet = (listOf(id) + (zuletztGeoeffnet - id)).take(100) }
+    fun tippErledigt(t: TippArt, heute: Int) { tippsWeg = (tippsWeg + t).distinct(); tippTag = heute }
     fun gesucht(text: String) { letzteSuchen = (listOf(text) + letzteSuchen.filter { !it.equals(text, true) }).take(LETZTE_SUCHEN) }
 
     fun sichern(): String = JSONObject().put("alltube", 1).put("werte", JSONObject().apply { alle.forEach { w -> prefs.getString(w.name, null)?.let { put(w.name, it) } } }).toString(1)

@@ -128,7 +128,7 @@ fun Videokarte(video: Video, s: Steuerung, zeile: Boolean = false, raster: Boole
 }
 
 @Composable
-private fun Texte(titel: String, zusatz: String, modifier: Modifier, zeilen: Int) = Column(modifier, Arrangement.spacedBy(3.dp)) {
+internal fun Texte(titel: String, zusatz: String, modifier: Modifier, zeilen: Int) = Column(modifier, Arrangement.spacedBy(3.dp)) {
     Text(titel, style = MaterialTheme.typography.titleSmall, maxLines = zeilen, overflow = TextOverflow.Ellipsis)
     if (zusatz.isNotEmpty()) Text(zusatz, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }

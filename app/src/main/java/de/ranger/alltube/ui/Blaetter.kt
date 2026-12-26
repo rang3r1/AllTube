@@ -72,6 +72,8 @@ fun Blaetter(s: Steuerung) {
         is Blatt.Gruppe -> Gruppenblatt(b, s, zu)
         is Blatt.Zuthema -> Zuthema(b.kanal, s, zu)
         Blatt.Knoepfe -> Rahmen(stringResource(R.string.knoepfe_anpassen), zu) { Reihenfolge(Knopf.entries, s.einstellungen.knoepfe) { s.einstellungen.knoepfe = it } }
+        Blatt.Mediathek -> Mediathekblatt(s, zu)
+        Blatt.Plaetze -> Platzblatt(s, zu)
         is Blatt.Mehrknoepfe -> Rahmen(stringResource(R.string.mehr), zu) {
             knopfreihe(s.einstellungen.knoepfe, b.video.live).second.forEach { k -> Zeile(k.symbol, stringResource(k.text), if (k == Knopf.TEMPO) tempoText(s.einstellungen.tempo) else "") { zu(); s.druecken(k, b.video) } }
             Zeile(Symbol.STIFT, stringResource(R.string.knoepfe_anpassen)) { s.blatt = Blatt.Knoepfe }
@@ -138,7 +140,7 @@ private fun Merkblatt(v: Video, s: Steuerung, zu: () -> Unit) = Rahmen(stringRes
         listen == null -> Laedt(Modifier.fillMaxWidth().padding(24.dp))
         else -> listen!!.forEach { p ->
             val drin = geaendert[p.id] ?: p.drin
-            fun setzen() { geaendert[p.id] = !drin; s.tun { try { s.quelle.inPlaylist(p.id, v.id, !drin) } catch (e: Exception) { geaendert[p.id] = drin; throw e } } }
+            fun setzen() { geaendert[p.id] = !drin; s.tun { try { s.quelle.inPlaylist(p.id, v.id, !drin); s.playlistVeraltet(p.id) } catch (e: Exception) { geaendert[p.id] = drin; throw e } } }
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { Checkbox(drin, { setzen() }); Text(p.titel, Modifier.weight(1f)) }
         }
     }
@@ -176,7 +178,7 @@ private fun Menueblatt(s: Steuerung, zu: () -> Unit) = Rahmen(stringResource(R.s
 
 /** An- und abwählen, mit den Pfeilen sortieren. */
 @Composable
-private fun <T : Enum<T>> Reihenfolge(alle: List<T>, an: List<T>, setzen: (List<T>) -> Unit) = (an + (alle - an.toSet())).forEach { w ->
+fun <T : Enum<T>> Reihenfolge(alle: List<T>, an: List<T>, setzen: (List<T>) -> Unit) = (an + (alle - an.toSet())).forEach { w ->
     key(w) {
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             val da = w in an

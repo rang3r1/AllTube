@@ -31,6 +31,7 @@ enum class Seite(@StringRes val titel: Int, val icon: Symbol, @StringRes val hil
     KONTO(R.string.konto, Symbol.KONTO, R.string.hilfe_konto, waehlbar = false),
     EINSTELLUNGEN(R.string.einstellungen, Symbol.EINSTELLUNGEN, R.string.hilfe_einstellungen, waehlbar = false),
     HILFE(R.string.hilfe, Symbol.HILFE, R.string.hilfe_hilfe, waehlbar = false),
+    GESTEN(R.string.gesten, Symbol.SPIELEN, R.string.hilfe_player, waehlbar = false, mehr = false),
     DIAGNOSE(R.string.diagnose, Symbol.DIAGNOSE, R.string.hilfe_diagnose, waehlbar = false, mehr = false),
 }
 

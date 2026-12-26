@@ -15,7 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.ranger.alltube.AllTubeApp
 import de.ranger.alltube.R
+import de.ranger.alltube.daten.Meldewahl
 import de.ranger.alltube.daten.Seite
+import de.ranger.alltube.meldung.NeueVideos
 import de.ranger.alltube.daten.Startknopf
 import de.ranger.alltube.daten.Startthema
 import de.ranger.alltube.daten.Ziel
@@ -83,6 +85,8 @@ sealed interface Blatt {
     data class Gruppe(val alt: Startthema.Gruppe? = null, val kanal: Kanal? = null) : Blatt
     data class Zuthema(val kanal: Kanal) : Blatt
     data object Knoepfe : Blatt
+    data object Mediathek : Blatt
+    data object Plaetze : Blatt
     /** Was in der Zeile unter dem Video keinen Platz hat. */
     data class Mehrknoepfe(val video: Video) : Blatt
     data object Fernseher : Blatt
@@ -166,6 +170,7 @@ class Steuerung(private val app: AllTubeApp) {
     fun gehe(z: Ziel) {
         blatt = null
         gross = false
+        when (z) { is Ziel.Playlistziel -> einstellungen.geoeffnet(z.playlist.id); is Ziel.Kanalziel -> einstellungen.geoeffnet(z.kanal.id); else -> {} }
         // Die Suche geht von überall auf und führt dorthin zurück
         if (z in einstellungen.leiste || z is Ziel.Fest && z.seite.waehlbar && z.seite != Seite.SUCHE) { stapel.clear(); stapel += z } else if (z != ziel) stapel += z
     }
@@ -208,7 +213,13 @@ class Steuerung(private val app: AllTubeApp) {
     /** Hier an derselben Stelle weiter. */
     fun vomFernseher(v: Video) { val ms = fernseher.trennen(); spieler.spielen(v, abMs = ms) }
 
+    /** Titel der Einstellung, zu der die Hilfe führt. */
+    var gesucht by mutableStateOf<Int?>(null)
+    fun zurEinstellung(titel: Int) { gesucht = titel; gehe(Seite.EINSTELLUNGEN) }
+
     // Tun
+
+    fun melden(w: Meldewahl) { einstellungen.meldungen = w; NeueVideos.planen(app, einstellungen); if (w != Meldewahl.AUS) meldungenErlauben() }
 
     fun hinweis(@StringRes text: Int) = Toast.makeText(app, text, Toast.LENGTH_SHORT).show()
     /** Führt im Bereich der App aus: Beenden der Oberfläche darf den Auftrag nicht verschlucken. */
@@ -259,7 +270,9 @@ class Steuerung(private val app: AllTubeApp) {
 
     fun keinInteresse(v: Video, l: Listenstand?) { l?.ohne(v.id); v.keinInteresse?.let { k -> tun(R.string.verstanden) { quelle.keinInteresse(k) } } }
     fun kanalAusblenden(v: Video) { v.kanalId?.let { id -> einstellungen.ausgeblendet = einstellungen.ausgeblendet.filter { it.id != id } + Kanal(id, v.kanal.orEmpty()); hinweis(R.string.kanal_ausgeblendet) } }
-    fun spaeter(v: Video) = mitKonto { tun(R.string.gemerkt) { quelle.inPlaylist("WL", v.id, true) } }
+    /** Der geladene Inhalt stimmt nicht mehr; beim nächsten Blick lädt die App ihn neu. */
+    fun playlistVeraltet(id: String) { listen -= "playlist:$id" }
+    fun spaeter(v: Video) = mitKonto { tun(R.string.gemerkt, { playlistVeraltet("WL") }) { quelle.inPlaylist("WL", v.id, true) } }
 
     fun teilen(v: Video, abMs: Long = 0) = teilen(v.titel, "https://youtu.be/${v.id}" + if (abMs > 0) "?t=${abMs / 1000}" else "")
     fun teilen(titel: String, adresse: String) {

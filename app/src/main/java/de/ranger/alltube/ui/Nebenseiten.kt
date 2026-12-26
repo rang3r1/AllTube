@@ -93,34 +93,6 @@ fun Kontoseite(s: Steuerung) {
     weg?.let { k -> Rueckfrage(stringResource(R.string.konto_abmelden, k.name), stringResource(R.string.konto_abmelden_text), stringResource(R.string.abmelden), { weg = null }) { s.tun(danach = gewechselt) { s.quelle.kontoEntfernen(k.id) } } }
 }
 
-private val HILFEN = listOf(
-    Triple(Symbol.SPIELEN, R.string.hilfe_player_titel, R.string.hilfe_player),
-    Triple(Symbol.WEITER, R.string.kapitel, R.string.hilfe_kapitel),
-    Triple(Symbol.LISTE, R.string.themen_anpassen, R.string.hilfe_themen),
-    Triple(Symbol.STERN, R.string.lieblinge, R.string.hilfe_lieblinge),
-    Triple(Symbol.GLOCKE, R.string.benachrichtigungen, R.string.hilfe_meldungen),
-    Triple(Symbol.SPRACHE, R.string.sprache, R.string.hilfe_sprache),
-    Triple(Symbol.FERNSEHER, R.string.fernseher, R.string.hilfe_fernseher),
-    Triple(Symbol.FILTER, R.string.sponsorblock, R.string.hilfe_sponsorblock),
-)
-
-@Composable
-fun Hilfe(s: Steuerung) = LazyColumn(Modifier.fillMaxSize()) {
-    item { Zeile(Symbol.DIAGNOSE, stringResource(R.string.diagnose)) { s.gehe(Seite.DIAGNOSE) } }
-    item { Hilfetext(null, R.string.hilfe_leiste_titel, R.string.hilfe_leiste) }
-    items(HILFEN) { (symbol, titel, text) -> Hilfetext(symbol, titel, text) }
-    items(Seite.entries) { Hilfetext(it.icon, it.titel, it.hilfe) }
-}
-
-@Composable
-private fun Hilfetext(symbol: Symbol?, titel: Int, text: Int) = Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(16.dp)) {
-    Symbolbild(symbol ?: Symbol.MEHR, null)
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(stringResource(titel), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
 private fun Versuch.text() = "${DateFormat.getTimeInstance().format(Date(zeit))}  $weg  $videoId\n$ergebnis"
 
 @Composable

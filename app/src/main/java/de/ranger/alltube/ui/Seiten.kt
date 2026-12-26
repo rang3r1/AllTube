@@ -93,7 +93,7 @@ fun OhneNetz(s: Steuerung, erneut: () -> Unit) {
 }
 
 @Composable
-private fun Videoreihe(videos: List<Video>, s: Steuerung) = LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+fun Videoreihe(videos: List<Video>, s: Steuerung) = LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
     items(videos, key = { it.id }) { v ->
         Column(Modifier.width(200.dp).clickable { s.spielen(v) }) {
             Vorschau(v, s, Modifier.fillMaxWidth())
@@ -160,29 +160,6 @@ fun Abos(s: Steuerung) {
     }
 }
 
-@Composable
-fun Mediathek(s: Steuerung) {
-    val verlauf by s.verlauf.alle.collectAsStateWithLifecycle()
-    val offline by s.offline.videos.collectAsStateWithLifecycle()
-    val angefangen = verlauf.values.filter { it.prozent < 95 }.sortedByDescending { it.zeit }.take(12).map { it.video }
-    val playlists = s.liste("playlists") { Liste(if (s.quelle.angemeldet()) s.quelle.playlists() else emptyList()) }
-    var neu by remember { mutableStateOf(false) }
-    Kopfzeile(stringResource(R.string.mediathek), s) { Lupe(s); IconButton({ s.gehe(Seite.EINSTELLUNGEN) }) { Symbolbild(Symbol.EINSTELLUNGEN, stringResource(R.string.einstellungen)) } }
-    Eintragsliste(playlists, s, stringResource(if (s.angemeldet == true) R.string.liste_leer else R.string.mediathek_konto), ohneNetz = { OhneNetz(s) { playlists.neu() } }) {
-        if (angefangen.isNotEmpty()) item(key = "weiter-sehen", span = volleBreite) {
-            Column(Modifier.padding(bottom = 12.dp)) {
-                Abschnittstitel(stringResource(R.string.weitersehen)) { TextButton({ s.gehe(Seite.VERLAUF) }) { Text(stringResource(R.string.verlauf)) } }
-                Videoreihe(angefangen, s)
-            }
-        }
-        item(key = "offline", span = volleBreite) { Zeile(Symbol.OFFLINE, stringResource(R.string.offline), "${offline.size}") { s.gehe(Seite.OFFLINE) } }
-        item(key = "verlauf", span = volleBreite) { Zeile(Symbol.VERLAUF, stringResource(R.string.verlauf)) { s.gehe(Seite.VERLAUF) } }
-        items(s.einstellungen.angeheftet.size, key = { "a$it" }, span = { volleBreite(this) }) { i -> s.einstellungen.angeheftet[i].let { z -> Zeile(z.symbol, z.name) { s.gehe(z) } } }
-        item(key = "playlists", span = volleBreite) { Abschnittstitel(stringResource(R.string.playlists)) { if (s.angemeldet == true) IconButton({ neu = true }) { Symbolbild(Symbol.PLUS, stringResource(R.string.playlist_neu)) } } }
-    }
-    if (neu) Texteingabe(stringResource(R.string.playlist_neu), "", { neu = false }) { n -> s.tun(danach = playlists::neu) { s.quelle.playlistAnlegen(n, null) } }
-}
-
 /** Kleiner Dialog für einen Namen; leer lässt sich nicht bestätigen. */
 @Composable
 fun Texteingabe(titel: String, anfang: String, zu: () -> Unit, fertig: (String) -> Unit) {
@@ -196,21 +173,28 @@ fun Rueckfrage(titel: String, text: String, ja: String, zu: () -> Unit, aktion: 
     AlertDialog(zu, { TextButton({ zu(); aktion() }) { Text(ja) } }, dismissButton = { TextButton(zu) { Text(stringResource(R.string.abbrechen)) } }, title = { Text(titel) }, text = { Text(text) })
 
 @Composable
+fun Suchfeld(text: String, platzhalter: String, modifier: Modifier = Modifier, setzen: (String) -> Unit) = TextField(
+    text, setzen, modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), placeholder = { Text(platzhalter) }, leadingIcon = { Symbolbild(Symbol.SUCHE, null) },
+    trailingIcon = { if (text.isNotEmpty()) IconButton({ setzen("") }) { Symbolbild(Symbol.SCHLIESSEN, stringResource(R.string.leeren)) } },
+    singleLine = true, shape = CircleShape, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+    colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
+)
+
+fun Steuerung.eigenePlaylists() = liste("playlists") { Liste(if (quelle.angemeldet()) quelle.playlists() else emptyList()) }
+fun Steuerung.playlistinhalt(id: String) = liste("playlist:$id") { quelle.playlist(id) }
+fun Steuerung.kontoverlauf() = liste("verlauf") { quelle.verlauf() }
+
+@Composable
 fun Verlaufseite(s: Steuerung) {
     var hier by rememberSaveable { mutableStateOf(false) }
     var leeren by remember { mutableStateOf(false) }
     var suche by rememberSaveable { mutableStateOf("") }
     val lokal by s.verlauf.alle.collectAsStateWithLifecycle()
     val nurHier = hier || s.angemeldet == false
-    val fern = s.liste("verlauf") { s.quelle.verlauf() }
+    val fern = s.kontoverlauf()
     Kopfzeile(stringResource(R.string.verlauf), s) { IconButton({ leeren = true }) { Symbolbild(Symbol.LOESCHEN, stringResource(R.string.verlauf_leeren)) } }
     if (s.angemeldet == true) Chipreihe(listOf(false, true), hier, { stringResource(if (it) R.string.dieses_geraet else R.string.youtube_konto) }) { hier = it }
-    TextField(
-        suche, { suche = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), placeholder = { Text(stringResource(R.string.verlauf_durchsuchen)) }, leadingIcon = { Symbolbild(Symbol.SUCHE, null) },
-        trailingIcon = { if (suche.isNotEmpty()) IconButton({ suche = "" }) { Symbolbild(Symbol.SCHLIESSEN, stringResource(R.string.leeren)) } },
-        singleLine = true, shape = CircleShape, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
-    )
+    Suchfeld(suche, stringResource(R.string.verlauf_durchsuchen)) { suche = it }
     val leer = stringResource(if (suche.isBlank()) R.string.verlauf_leer else R.string.keine_treffer)
     if (!s.einstellungen.verlaufFuehren) Text(stringResource(R.string.verlauf_aus), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (nurHier) {
@@ -301,8 +285,8 @@ private fun Kanalinhalt(z: Ziel.Kanalziel, s: Steuerung) {
 @Composable
 fun Playlistseite(z: Ziel.Playlistziel, s: Steuerung) {
     val p = z.playlist
-    val stand = s.liste("playlist:${p.id}") { s.quelle.playlist(p.id) }
-    val eigene = s.liste("playlists") { Liste(if (s.quelle.angemeldet()) s.quelle.playlists() else emptyList()) }
+    val stand = s.playlistinhalt(p.id)
+    val eigene = s.eigenePlaylists()
     // Feste Listen (Später ansehen, Mag ich) lassen sich nicht umbenennen oder löschen
     val meine = p.id.startsWith("PL") && eigene.eintraege.orEmpty().any { it.id == p.id }
     var menue by remember { mutableStateOf(false) }

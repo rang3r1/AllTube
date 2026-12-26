@@ -183,6 +183,7 @@ private fun Inhalt(ziel: Ziel, s: Steuerung) {
                 Seite.KONTO -> Kontoseite(s)
                 Seite.EINSTELLUNGEN -> Einstellungsseite(s)
                 Seite.HILFE -> Hilfe(s)
+                Seite.GESTEN -> Gestenuebung(s)
                 Seite.DIAGNOSE -> Diagnose(s)
             }
         }

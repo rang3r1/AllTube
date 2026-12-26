@@ -6,6 +6,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,8 +15,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -25,6 +29,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,8 +55,19 @@ import de.ranger.alltube.meldung.NeueVideos
 import de.ranger.alltube.offline.Stufe
 import de.ranger.alltube.quelle.Abschnittsart
 
+/** Titel der Einstellung, zu der die Hilfe geführt hat: rollt ins Bild und ist hervorgehoben. */
+private val Gesucht = compositionLocalOf<String?> { null }
+
 @Composable
-private fun Texte(titel: String, text: String, modifier: Modifier) = Column(modifier) {
+private fun Texte(titel: String, text: String, modifier: Modifier) {
+    if (Gesucht.current != titel) return Textpaar(titel, text, modifier)
+    val sicht = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) { sicht.bringIntoView() }
+    Textpaar(titel, text, modifier.bringIntoViewRequester(sicht).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp)).padding(8.dp))
+}
+
+@Composable
+private fun Textpaar(titel: String, text: String, modifier: Modifier) = Column(modifier) {
     Text(titel, style = MaterialTheme.typography.bodyLarge)
     if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -90,7 +108,15 @@ private fun <T : Enum<T>> Wahl(titel: Int, werte: List<T>, an: T, setzen: (T) ->
 private fun <T> List<T>.umschalten(w: T) = if (w in this) this - w else this + w
 
 @Composable
-fun Einstellungsseite(s: Steuerung) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+fun Einstellungsseite(s: Steuerung) {
+    // Nur für diesen Besuch; beim nächsten Öffnen ist nichts mehr hervorgehoben
+    val gesucht = remember { s.gesucht }
+    LaunchedEffect(Unit) { s.gesucht = null }
+    CompositionLocalProvider(Gesucht provides gesucht?.let { stringResource(it) }) { Einstellungsliste(s) }
+}
+
+@Composable
+private fun Einstellungsliste(s: Steuerung) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
     val e = s.einstellungen
     val context = LocalContext.current
     val update by s.updates.stand.collectAsStateWithLifecycle()
@@ -104,7 +130,7 @@ fun Einstellungsseite(s: Steuerung) = Column(Modifier.fillMaxSize().verticalScro
     }
 
     Abschnittstitel(stringResource(R.string.benachrichtigungen))
-    Wahl(R.string.neue_videos_melden, Meldewahl.entries, e.meldungen) { e.meldungen = it; NeueVideos.planen(context, e); if (it != Meldewahl.AUS) s.meldungenErlauben() }
+    Wahl(R.string.neue_videos_melden, Meldewahl.entries, e.meldungen) { s.melden(it) }
     if (e.meldungen != Meldewahl.AUS) Schalter(stringResource(R.string.shorts_melden), "", e.meldeShorts) { e.meldeShorts = it }
 
     Abschnittstitel(stringResource(R.string.wiedergabe))
@@ -133,6 +159,7 @@ fun Einstellungsseite(s: Steuerung) = Column(Modifier.fillMaxSize().verticalScro
     Eintrag(stringResource(R.string.menue_anpassen), "") { s.blatt = Blatt.Menue }
     Eintrag(stringResource(R.string.themen_anpassen), "") { s.blatt = Blatt.Themen }
     Eintrag(stringResource(R.string.knoepfe_anpassen), "") { s.blatt = Blatt.Knoepfe }
+    Eintrag(stringResource(R.string.mediathek_anpassen), "") { s.blatt = Blatt.Mediathek }
 
     Abschnittstitel(stringResource(R.string.app))
     Eintrag(stringResource(R.string.konto), "") { s.gehe(Seite.KONTO) }

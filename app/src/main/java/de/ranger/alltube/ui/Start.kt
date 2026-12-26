@@ -1,5 +1,11 @@
 package de.ranger.alltube.ui
 
+import java.time.LocalDate
+import de.ranger.alltube.daten.tipp
+import de.ranger.alltube.daten.Tipp
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Card
+import androidx.compose.material3.Button
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -122,7 +128,10 @@ fun Start(s: Steuerung) {
                 }
             }
             if (s.angemeldet == false) item(key = "konto", span = volleBreite) { Hinweiskarte(stringResource(R.string.konto_aus), stringResource(R.string.hilfe_konto), stringResource(R.string.anmelden)) { s.gehe(Seite.KONTO) } }
-            if (k == knoepfe.first()) item(key = "weitersehen", span = volleBreite) { Weitersehen(s) }
+            if (k == knoepfe.first()) {
+                item(key = "weitersehen", span = volleBreite) { Weitersehen(s) }
+                if (s.angemeldet == true && update == null) item(key = "tipp", span = volleBreite) { Tippkarte(s) }
+            }
         }
     }
 }
@@ -202,6 +211,32 @@ private fun Lieblingsleiste(neueste: List<Video>, s: Steuerung) {
             ) {
                 Box(Modifier.border(3.dp, if (neu != null) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape).padding(5.dp)) { Kanalbild(k, 48.dp) }
                 Text(k.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tippkarte(s: Steuerung) {
+    val e = s.einstellungen
+    val verlauf by s.verlauf.alle.collectAsStateWithLifecycle()
+    val heute = LocalDate.now().toEpochDay().toInt()
+    val t = tipp(e, verlauf.values, heute) ?: return
+    val (titel, text, ja) = when (t) {
+        is Tipp.Liebling -> Triple(stringResource(R.string.tipp_liebling, t.kanal.name), R.string.tipp_liebling_text, R.string.tipp_liebling_ja)
+        Tipp.Gesten -> Triple(stringResource(R.string.tipp_gesten), R.string.gesten_text, R.string.ausprobieren)
+        Tipp.Thema -> Triple(stringResource(R.string.tipp_thema), R.string.tipp_thema_text, R.string.thema_neu)
+    }
+    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(6.dp)) {
+            Text(titel, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({
+                    e.tippErledigt(t.art, heute)
+                    when (t) { is Tipp.Liebling -> s.liebling(t.kanal); Tipp.Gesten -> s.gehe(Seite.GESTEN); Tipp.Thema -> s.blatt = Blatt.Thema() }
+                }) { Text(stringResource(ja)) }
+                TextButton({ e.tippErledigt(t.art, heute) }) { Text(stringResource(R.string.nein_danke)) }
             }
         }
     }

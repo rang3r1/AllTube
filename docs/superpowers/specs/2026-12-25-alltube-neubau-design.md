@@ -265,20 +265,31 @@ SponsorBlock, Return YouTube Dislike, DeArrow · Hintergrund, Bild-in-Bild, Mini
 Offline bis 1080p oder nur Ton · Auf dem Fernseher abspielen samt Fernbedienung · Teilen mit Zeitmarke, YouTube-Links öffnen ·
 Meldung bei neuen Uploads · Livestreams · Einstellungen mit Suche · Update in der App.
 
-**Dazu:** Einführung, „Neu in“, Hilfe mit Vorführungen, Diagnose, Sicherung der Einstellungen als Datei.
+**Dazu:** Hilfe zum Ausprobieren, Diagnose, Sicherung der Einstellungen als Datei.
 
 **Auf Wunsch dazu:** Lieblingskanäle, Livechat, Sprachregel (`docs/adr/0003-sprache.md`).
 
 **Entfällt:** Musik (eigene App), Classic-Playerstil mit TV-Knopfreihen, TV-Einstellungen, Android unter 8.
 
-**Nach 2.0:** Suche in den Einstellungen, animierte Vorführungen in der Hilfe, Speichergrenze und automatisches Aufräumen, Offline über SABR.
+**Nach 2.0:** Speichergrenze und automatisches Aufräumen, Offline über SABR.
 
 ## 7. Hilfe in der App
 
-Ein Katalog `hilfe/Funktionen.kt` wie in der Musik-App (ID, seit Version, Gruppe, Titel, ein Satz Text, Ziel, optional animierte
-Vorführung aus echten Compose-Bausteinen). Daraus speisen sich Einführung, „Neu in x.y“, Neu-Punkte, Hilfeseite mit „Zeig mir wo“
-und die Release-Notizen. Der Katalog kommt schon in M1, damit jedes Ticket seinen Eintrag mitliefert. Ein Test prüft: beide
-Sprachen da, Text ≤ 150 Zeichen, Ziel erreichbar, Vorführung vorhanden bei Gesten und langem Tippen.
+Die Hilfe zeigt zuerst, wie sich die App anpassen lässt (`ui/Hilfe.kt`):
+
+- **Suche** über Erklärungen und Einstellungen zugleich. Schalter lassen sich im Treffer umlegen, andere Einstellungen öffnen sich an der richtigen Stelle.
+- **Modell der Startseite** mit den eigenen Lieblingen, Themen, der Ansicht und der Leiste; jeder Bereich führt zum Anpassen.
+- **Wünsche** in Alltagssprache als Schalter. Sie schreiben dieselben Einstellungen wie die Einstellungsseite.
+- **Gesten üben** (`ui/Gestenuebung.kt`) mit denselben Schwellen wie im Player, ohne Video.
+- **Alles erklärt:** ein Eintrag je Funktion und Seite, aufklappbar, mit Weg dorthin.
+- **Tipps auf Start** (`daten/Tipps.kt`): höchstens drei, jeder nur bis zur Antwort, höchstens einer am Tag. Keine Einführungstour.
+
+## 7a. Mediathek
+
+Oben bis zu vier feste Plätze (Playlist, Kanal, gemerkte Suche, Offline, Verlauf, Abos), darunter die Abschnitte in eigener Reihenfolge; Filter zeigen einen
+Bereich allein, mit Sortierung und Liste oder Raster. Titelbilder aus vier Videos lädt die App nur für die festen Plätze, weil jede Playlist eine Abfrage kostet.
+„Zuletzt geändert“ fehlt, weil YouTube es nicht für jede Playlist liefert; stattdessen „Zuletzt geöffnet“. Eine Lupe durchsucht Playlists, Offline, Kanäle und
+Verlauf zugleich, Playlists nur nach Namen.
 
 ## 8. Vorgehen
 
