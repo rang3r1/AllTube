@@ -9,5 +9,5 @@ Treffern selbst nach. Ohne Konto oder mit einem nicht abonnierten Kanal fragt di
 
 **Grenze:** 240 Einträge reichten dort eine Woche zurück. Gruppen aus Kanälen, die selten etwas veröffentlichen, brauchen deshalb mehrere Ladungen.
 
-**Verworfen:** Beide Wege mischen, denn der Feed nennt das Alter nur als Text („vor 3 Tagen“), eine richtige Reihenfolge entstünde nicht. Eigener Speicher für Kanalvideos:
+**Verworfen:** Beide Wege mischen, denn jeder Kanal kostet eigene Abfragen, der Feed genügt meist. Eigener Speicher für Kanalvideos:
 zweite Wahrheit neben dem Feed, ohne messbaren Gewinn.

@@ -68,7 +68,7 @@ class NeueVideos(context: Context, werte: WorkerParameters) : CoroutineWorker(co
         if (app.einstellungen.meldungen == Meldewahl.AUS) return Result.success()
         val lieblinge = app.einstellungen.lieblinge.map { it.id }.toSet()
         var konto = false
-        val feed = try { konto = app.quelle.angemeldet(); if (konto) app.quelle.abos().videos else app.quelle.neuesVon(lieblinge.toList()).videos } catch (e: CancellationException) { throw e } catch (e: Exception) { return Result.retry() }
+        val feed = try { konto = app.quelle.angemeldet(); if (konto) app.quelle.abos().videos else app.quelle.neuesVon(app.einstellungen.lieblinge).videos } catch (e: CancellationException) { throw e } catch (e: Exception) { return Result.retry() }
         if (feed.isEmpty()) return Result.success()
         val prefs = app.getSharedPreferences("meldungen", Context.MODE_PRIVATE)
         val bekannt = prefs.getString("bekannt", null)?.let { JSONArray(it).texte().toSet() }

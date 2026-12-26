@@ -75,7 +75,7 @@ interface Videoquelle {
 
     suspend fun abos(): Liste
     /** Neueste Videos dieser Kanäle, ohne Shorts, neueste zuerst; geht auch ohne Konto. Zwei Anfragen je Kanal. */
-    suspend fun neuesVon(kanalIds: List<String>): Liste
+    suspend fun neuesVon(kanaele: List<Kanal>): Liste
     suspend fun kanaele(): List<Kanal>
     suspend fun verlauf(): Liste
     suspend fun playlists(): List<Playlist>

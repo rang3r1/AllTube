@@ -130,7 +130,7 @@ fun Start(s: Steuerung) {
 private fun Steuerung.startliste(k: Startknopf): Listenstand = when (val t = k.thema) {
     is Startthema.Fest -> bereich(t.bereich)
     is Startthema.Eigen -> liste("thema:${t.text}:${t.filter}") { quelle.suche(t.text, t.filter) }
-    is Startthema.Gruppe -> t.kanaele.map { it.id }.let { ids -> if (t.imAbofeed(angemeldet == true, aboKanaele)) abovideos() else liste("gruppe:$ids") { quelle.neuesVon(ids) } }
+    is Startthema.Gruppe -> if (t.imAbofeed(angemeldet == true, aboKanaele)) abovideos() else liste("gruppe:${t.kanaele.map { it.id }}") { quelle.neuesVon(t.kanaele) }
     Startthema.Lieblinge -> lieblingsvideos()
     Startthema.Youtube -> themenliste(k.youtube.orEmpty())
 }

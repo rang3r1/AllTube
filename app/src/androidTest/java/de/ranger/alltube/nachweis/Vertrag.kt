@@ -43,7 +43,7 @@ class Vertrag {
         pruefe("kanal per Handle") { q.kanal("@tagesschau").size }
         for (s in Kanalsortierung.entries) pruefe("kanalvideos $s") { q.kanalVideos(kanal, s).videos.size }
         pruefe("kanalsuche") { q.kanalsuche(kanal, "never").eintraege.size }
-        pruefe("rss") { q.neuesVon(listOf(kanal)).videos.size }
+        pruefe("neues von Kanälen") { q.neuesVon(listOf(Kanal(kanal, "Test"))).videos.count { de.ranger.alltube.quelle.alterInSekunden(it.zusatz) != null } }
         if (konto) {
             pruefe("abos") { q.abos().videos.count { it.kanalId != null } }
             pruefe("kanäle") { q.kanaele().size }
