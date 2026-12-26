@@ -57,8 +57,6 @@ fun List<Startthema>.mit(neu: Startthema.Benannt, statt: Startthema.Benannt? = n
 
 fun Startthema.Gruppe.umschalten(k: Kanal) = copy(kanaele = if (kanaele.any { it.id == k.id }) kanaele.filter { it.id != k.id } else kanaele + k.copy(zusatz = "", neu = false))
 fun Startthema.Gruppe.zeigt(e: Eintrag) = e is Video && kanaele.any { it.id == e.kanalId }
-/** Sonst fehlten nicht abonnierte Kanäle; [abos] ist null, solange die Liste lädt. */
-fun Startthema.Gruppe.imAbofeed(angemeldet: Boolean, abos: List<Kanal>?) = angemeldet && (abos == null || kanaele.all { k -> abos.any { it.id == k.id } })
 
 /** Ein Knopf; [youtube] nennt die Reihe, wenn [thema] nur YouTubes Platz ist. */
 data class Startknopf(val thema: Startthema, val youtube: String? = null) {

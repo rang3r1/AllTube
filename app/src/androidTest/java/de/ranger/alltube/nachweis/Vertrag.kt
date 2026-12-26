@@ -45,6 +45,7 @@ class Vertrag {
         for (s in Kanalsortierung.entries) pruefe("kanalvideos $s") { q.kanalVideos(kanal, s).videos.size }
         pruefe("kanalsuche") { q.kanalsuche(kanal, "never").eintraege.size }
         pruefe("neues von Kanälen") { q.neuesVon(listOf(Kanal(kanal, "Test"))).videos.count { de.ranger.alltube.quelle.alterInSekunden(it.zusatz) != null } }
+        pruefe("ein Kanal lädt weiter") { q.weiter(q.neuesVon(listOf(Kanal(kanal, "Test")))).videos.size }
         if (konto) {
             pruefe("abos") { q.abos().videos.count { it.kanalId != null } }
             pruefe("kanäle") { q.kanaele().size }

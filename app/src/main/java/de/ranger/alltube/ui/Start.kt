@@ -68,7 +68,6 @@ import de.ranger.alltube.daten.Seite
 import de.ranger.alltube.daten.Startknopf
 import de.ranger.alltube.daten.Startthema
 import de.ranger.alltube.daten.alsSucheTauglich
-import de.ranger.alltube.daten.imAbofeed
 import de.ranger.alltube.daten.startknoepfe
 import de.ranger.alltube.daten.zeigt
 import de.ranger.alltube.quelle.Eintrag
@@ -95,7 +94,6 @@ fun Start(s: Steuerung) {
     val stand = s.startliste(k)
     // Erst wenn die Liste da ist: Die Quelle arbeitet nacheinander, die Themen hielten sie sonst auf
     LaunchedEffect(stand.eintraege != null, s.themenVeraltet, e.themen) { if (stand.eintraege != null && Startthema.Youtube in e.themen) s.themenLaden() }
-    if (k.thema is Startthema.Gruppe) LaunchedEffect(s.angemeldet) { s.aboKanaeleLaden() }
     // Für den Ring genügt der Abo-Feed; jeden Kanal abzufragen, hielte die Startseite auf
     val lieblinge = if (e.lieblinge.isEmpty()) null else if (s.angemeldet == true) s.abovideos() else s.lieblingsvideos()
     LaunchedEffect(lieblinge) { if (lieblinge?.eintraege == null) lieblinge?.neu() }
@@ -120,9 +118,8 @@ fun Start(s: Steuerung) {
             Lupe(s)
         }
         val update by s.updates.stand.collectAsStateWithLifecycle()
-        val nur: (Eintrag) -> Boolean = when (val t = k.thema) { is Startthema.Eigen -> { x -> x is Video }; is Startthema.Gruppe -> t::zeigt; else -> { _ -> true } }
-        val gruppe = k.thema is Startthema.Gruppe
-        Eintragsliste(stand, s, nur = nur, vonSelbst = if (gruppe) 600 else 100, wenig = stringResource(if (gruppe) R.string.abos_durchsucht else R.string.wenig_treffer, stand.eintraege?.size ?: 0), ohneNetz = { OhneNetz(s) { stand.neu() } }) {
+        val nur: (Eintrag) -> Boolean = if (k.thema is Startthema.Eigen) { x -> x is Video } else { _ -> true }
+        Eintragsliste(stand, s, nur = nur, ohneNetz = { OhneNetz(s) { stand.neu() } }) {
             update?.let { u ->
                 item(key = "update", span = volleBreite) {
                     Hinweiskarte(stringResource(R.string.update_titel, u.update.version), u.prozent?.let { stringResource(R.string.prozent, it) } ?: if (u.fehler) stringResource(R.string.update_fehler) else u.update.hinweise, stringResource(R.string.update_laden)) { s.updates.laden() }
@@ -140,7 +137,7 @@ fun Start(s: Steuerung) {
 private fun Steuerung.startliste(k: Startknopf): Listenstand = when (val t = k.thema) {
     is Startthema.Fest -> bereich(t.bereich)
     is Startthema.Eigen -> liste("thema:${t.text}:${t.filter}") { quelle.suche(t.text, t.filter) }
-    is Startthema.Gruppe -> if (t.imAbofeed(angemeldet == true, aboKanaele)) abovideos() else liste("gruppe:${t.kanaele.map { it.id }}") { quelle.neuesVon(t.kanaele) }
+    is Startthema.Gruppe -> liste("gruppe:${t.kanaele.map { it.id }}", { abovideos().eintraege.orEmpty().filter(t::zeigt) }) { quelle.neuesVon(t.kanaele) }
     Startthema.Lieblinge -> lieblingsvideos()
     Startthema.Youtube -> themenliste(k.youtube.orEmpty())
 }

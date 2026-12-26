@@ -3,6 +3,8 @@ package de.ranger.alltube
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences
 import de.ranger.alltube.daten.Einstellungen
 import de.ranger.alltube.daten.Sehzeit
@@ -20,7 +22,7 @@ import de.ranger.alltube.wiedergabe.Wegwahl
 import kotlinx.coroutines.MainScope
 import java.io.File
 
-class AllTubeApp : Application() {
+class AllTubeApp : Application(), SingletonImageLoader.Factory {
     /** Für Aufträge, die das Schließen der Oberfläche überleben. */
     val scope = MainScope()
     val quelle: Videoquelle = YtZugang
@@ -45,4 +47,6 @@ class AllTubeApp : Application() {
         // MediaServiceCore liest Konto und Einstellungen über diesen Singleton
         GlobalPreferences.instance(this)
     }
+
+    override fun newImageLoader(context: PlatformContext) = bildlader(context)
 }

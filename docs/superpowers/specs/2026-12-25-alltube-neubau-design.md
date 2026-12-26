@@ -1,6 +1,6 @@
 # AllTube 2: Neubau als eigenständige App
 
-Stand: 26.12.2026, Version 2.6.0 · Beschreibt die App, wie sie gebaut ist; was fehlt, steht in Abschnitt 9
+Stand: 26.12.2026, Version 2.7.0 · Beschreibt die App, wie sie gebaut ist; was fehlt, steht in Abschnitt 9
 
 ## 1. Ziel
 
@@ -253,8 +253,8 @@ Zusätzlich im selben Muster, weil YouTube dort ebenfalls Reihen zeigt:
 
 ### 5.5 Player
 
-Der Player liegt über allem, ist keine eigene Activity und wird wie bei YouTube nach unten zum Mini-Player gezogen; Wisch nach oben geht ins Vollbild,
-Doppeltippen spult, langes Drücken spielt doppelt so schnell. Shorts spielen im normalen Player und lassen sich ausblenden.
+Der Player liegt über allem, ist keine eigene Activity und wird wie bei YouTube nach unten zum Mini-Player und wieder hoch gezogen; Wisch nach oben geht ins Vollbild,
+Doppeltippen spult und jeder weitere Tipp addiert, zwei Finger zoomen bis fünffach, langes Drücken spielt doppelt so schnell. Shorts spielen im normalen Player und lassen sich ausblenden.
 Beim Verlassen der App läuft ein spielendes Video wahlweise als schwebendes Fenster, nur mit Ton oder gar nicht weiter; ein pausiertes bleibt zurück.
 
 ## 6. Funktionsumfang

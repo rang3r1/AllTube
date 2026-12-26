@@ -1,13 +1,12 @@
-# 0005: Kanalgruppen filtern den Abo-Feed
+# 0005: Themen aus Kanälen fragen ihre Kanäle selbst ab
 
-Stand 26.12.2026.
+Stand 27.12.2026.
 
-**Entscheidung:** Ein Thema aus Kanälen speichert nur Name und Kanäle. Mit Konto zeigt es den schon geladenen Abo-Feed, gefiltert nach diesen Kanälen, und lädt bei wenigen
-Treffern selbst nach. Ohne Konto oder mit einem nicht abonnierten Kanal fragt die App die Kanäle einzeln ab (`neuesVon`, siehe 0004).
+**Entscheidung:** Ein Thema aus Kanälen speichert nur Name und Kanäle. Es fragt jeden Kanal einzeln ab (`neuesVon`, siehe 0004). Mit Konto stehen bis dahin die Treffer aus dem
+schon geladenen Abo-Feed da. Ein Thema aus einem einzigen Kanal lädt beim Scrollen weiter, mehrere Kanäle liefern je 15 Videos.
 
-**Grund:** Bei 202 Abos kostete die erste Ladung des Feeds 1 s, jede weitere (15 Videos) rund 0,15 s; alle Videos trugen eine Kanal-ID. Einzeln dauerten 6 Kanäle 8,5 s.
+**Grund:** Der Abo-Feed allein ließ Kanäle, die selten etwas veröffentlichen, fast leer erscheinen: Bei einem Kanal fand sich in 2460 Abo-Videos ein einziges, obwohl er viele hat.
 
-**Grenze:** 240 Einträge reichten dort eine Woche zurück. Gruppen aus Kanälen, die selten etwas veröffentlichen, brauchen deshalb mehrere Ladungen.
+**Kosten:** 6 Kanäle dauerten 8,5 s; Themen aus sehr vielen Kanälen laden entsprechend lange.
 
-**Verworfen:** Beide Wege mischen, denn jeder Kanal kostet eigene Abfragen, der Feed genügt meist. Eigener Speicher für Kanalvideos:
-zweite Wahrheit neben dem Feed, ohne messbaren Gewinn.
+**Verworfen:** Nur den Abo-Feed filtern (1 s für 202 Abos, aber mit der Lücke oben). Eigener Speicher für Kanalvideos: zweite Wahrheit neben YouTube.

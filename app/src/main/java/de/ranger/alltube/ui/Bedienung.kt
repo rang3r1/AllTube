@@ -2,6 +2,7 @@ package de.ranger.alltube.ui
 
 import android.app.Activity
 import android.media.AudioManager
+import android.os.SystemClock
 import android.view.ViewGroup
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
@@ -54,6 +55,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -160,7 +162,7 @@ fun Untertitelzeile(s: Steuerung, modifier: Modifier = Modifier) {
 private fun Bildknopf(symbol: Symbol, text: String, modifier: Modifier = Modifier, groesse: Int = 24, klick: () -> Unit) =
     IconButton(klick, modifier) { Icon(symbol.bild, text, Modifier.size(groesse.dp), Color.White) }
 
-/** Player mit eigener Bedienung: Tippen zeigt sie, Doppeltipp springt, Halten spult doppelt so schnell, senkrecht wischen im Vollbild regelt Helligkeit und Ton. */
+/** Player mit eigener Bedienung: Tippen zeigt sie, Doppeltipp springt und jeder weitere Tipp addiert, zwei Finger zoomen, Halten spult doppelt so schnell, senkrecht wischen im Vollbild regelt Helligkeit und Ton. */
 @Composable
 fun Spielfeld(w: Wiedergabe, s: Steuerung, vollbild: Boolean, klein: () -> Unit, modifier: Modifier, kapitelZeigen: () -> Unit) {
     val p = s.spieler.player
@@ -173,6 +175,8 @@ fun Spielfeld(w: Wiedergabe, s: Steuerung, vollbild: Boolean, klein: () -> Unit,
     var beruehrt by remember { mutableLongStateOf(0) }
     var zieht by remember { mutableStateOf(false) }
     var anzeige by remember { mutableStateOf<String?>(null) }
+    var ausschnitt by remember(w.video.id) { mutableStateOf(Ausschnitt()) }
+    val folge = remember { Sprungfolge() }
     val context = LocalContext.current
     val sprung = s.einstellungen.sprung
     val jetztVollbild by rememberUpdatedState(vollbild)
@@ -182,17 +186,22 @@ fun Spielfeld(w: Wiedergabe, s: Steuerung, vollbild: Boolean, klein: () -> Unit,
     val hellText = stringResource(R.string.helligkeit)
 
     LaunchedEffect(sichtbar, l.spielt, beruehrt, zieht) { if (sichtbar && l.spielt && !zieht) { delay(AUSBLENDEN_MS); sichtbar = false } }
-    LaunchedEffect(anzeige) { if (anzeige != null && anzeige != schnell) { delay(800); anzeige = null } }
+    LaunchedEffect(anzeige) { if (anzeige != null && anzeige != schnell) { delay(1_000); anzeige = null } }
 
     Box(modifier.background(Color.Black).clipToBounds()) {
         w.fehler?.let { Fehlerbild(it, s); Bildknopf(Symbol.ZUKLAPPEN, stringResource(R.string.schliessen)) { s.vollbild(false); s.gross = false }; return@Box }
-        Bildflaeche(p, Modifier.fillMaxSize())
+        Bildflaeche(p, Modifier.fillMaxSize().graphicsLayer { scaleX = ausschnitt.zoom; scaleY = ausschnitt.zoom; translationX = ausschnitt.weg.x; translationY = ausschnitt.weg.y })
         Untertitelzeile(s, Modifier.align(Alignment.BottomCenter).padding(bottom = if (sichtbar) 56.dp else 8.dp))
         Box(
             Modifier.fillMaxSize()
                 .semantics { onClick(bedienungText) { sichtbar = !sichtbar; true } }
+                .zoombar({ ausschnitt }) { if (it.zoom != ausschnitt.zoom) anzeige = "%.1f×".format(it.zoom); ausschnitt = it }
                 .pointerInput(sprung, w.video.live) {
                     var gedrueckt = false
+                    fun springen(vor: Boolean, anzahl: Int, sprungzahl: Int) {
+                        p.seekTo((p.currentPosition + (if (vor) 1 else -1) * anzahl * sprung * 1000L).coerceAtLeast(0))
+                        anzeige = "${if (vor) "+" else "−"}${sprungzahl * sprung} s"
+                    }
                     detectTapGestures(
                         onPress = {
                             tryAwaitRelease()
@@ -201,10 +210,14 @@ fun Spielfeld(w: Wiedergabe, s: Steuerung, vollbild: Boolean, klein: () -> Unit,
                         onLongPress = { if (!w.video.live) { gedrueckt = true; anzeige = schnell; p.setPlaybackSpeed(2f) } },
                         onDoubleTap = { o ->
                             val vor = o.x > size.width / 2
-                            p.seekTo((p.currentPosition + if (vor) sprung * 1000L else -sprung * 1000L).coerceAtLeast(0))
-                            anzeige = if (vor) "+$sprung s" else "−$sprung s"
+                            val jetzt = SystemClock.uptimeMillis()
+                            springen(vor, if (folge.laeuft(vor, jetzt)) 2 else 1, folge.doppelt(vor, jetzt))
                         },
-                        onTap = { sichtbar = !sichtbar },
+                        onTap = { o ->
+                            val vor = o.x > size.width / 2
+                            val jetzt = SystemClock.uptimeMillis()
+                            if (folge.laeuft(vor, jetzt)) springen(vor, 1, folge.einzeln(vor, jetzt)) else sichtbar = !sichtbar
+                        },
                     )
                 }
                 .pointerInput(Unit) {

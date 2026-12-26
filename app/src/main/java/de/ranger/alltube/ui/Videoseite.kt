@@ -10,6 +10,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +69,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -487,13 +489,16 @@ private fun Fernbedienung(tv: TvStand, v: Video, kapitel: List<Kapitel>, s: Steu
     }
 }
 
-/** Läuft weiter, während man stöbert; Antippen vergrößert. */
+/** Läuft weiter, während man stöbert; Antippen oder Hochziehen vergrößert. */
 @Composable
 fun MiniPlayer(w: Wiedergabe?, tv: TvStand?, s: Steuerung) {
     val v = tv?.video ?: w?.video ?: return
     val l = lauf(s.spieler.player)
     val spielt = tv?.spielt ?: l.spielt
-    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).clickable { s.gross = true }, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).clickable { s.gross = true }.pointerInput(Unit) {
+        var weg = 0f
+        detectVerticalDragGestures(onDragStart = { weg = 0f }) { c, dy -> c.consume(); weg += dy; if (weg < -24.dp.toPx()) s.gross = true }
+    }, verticalAlignment = Alignment.CenterVertically) {
         if (tv == null) Bildflaeche(s.spieler.player, Modifier.height(60.dp).aspectRatio(16f / 9)) else AsyncImage(v.bildUrl, null, Modifier.height(60.dp).aspectRatio(16f / 9), contentScale = ContentScale.Crop)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(v.titel, style = MaterialTheme.typography.titleSmall, maxLines = if (tv == null) 2 else 1, overflow = TextOverflow.Ellipsis)

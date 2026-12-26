@@ -38,12 +38,4 @@ class GruppeTest {
         assertFalse(technik.zeigt(Video("3", "x")))
         assertFalse(technik.zeigt(a))
     }
-
-    @Test fun derAboFeedGenuegtNurWennAlleAbonniertSind() {
-        assertTrue(technik.imAbofeed(true, listOf(a, b)))
-        assertFalse(technik.imAbofeed(true, listOf(a)))
-        assertFalse(technik.imAbofeed(false, null))
-        // Abos noch nicht geladen: mit dem schnellen Weg beginnen
-        assertTrue(technik.imAbofeed(true, null))
-    }
 }

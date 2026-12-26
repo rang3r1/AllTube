@@ -96,10 +96,11 @@ object YtZugang : Videoquelle {
     override suspend fun suchvorschlaege(text: String): List<String> = daneben { dienste.contentService.getSearchTags(text).orEmpty().filterNotNull() }
     override suspend fun abos() = imKonto { liste(listOf(dienste.contentService.subscriptions)) }
     /**
-     * Nicht über YouTubes RSS-Feed: Der antwortet meist mit 503 (ADR 0004).
+     * Nicht über YouTubes RSS-Feed: Der antwortet meist mit 503 (ADR 0004). Ein einzelner Kanal lädt weiter nach, mehrere enden bei 15 Videos je Kanal.
      * shortcut: zwei Abrufe je Kanal nacheinander, bei sehr vielen Lieblingen ohne Konto langsam.
      */
     override suspend fun neuesVon(kanaele: List<Kanal>): Liste {
+        kanaele.singleOrNull()?.let { k -> return kanalVideos(k.id, Kanalsortierung.NEUESTE).let { Liste(nachAlter(listOf(k to it.videos)), it.weiter) } }
         val je = kanaele.map { k ->
             try {
                 Result.success(k to kanalVideos(k.id, Kanalsortierung.NEUESTE).videos.take(15))
