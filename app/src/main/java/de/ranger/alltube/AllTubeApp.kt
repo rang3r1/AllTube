@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences
 import de.ranger.alltube.daten.Einstellungen
+import de.ranger.alltube.daten.Sehzeit
 import de.ranger.alltube.daten.Verlauf
 import de.ranger.alltube.fernseher.Fernseher
 import de.ranger.alltube.offline.Offline
@@ -26,6 +27,7 @@ class AllTubeApp : Application() {
     val wegwahl by lazy { Wegwahl(quelle) }
     val einstellungen by lazy { Einstellungen(getSharedPreferences("einstellungen", Context.MODE_PRIVATE)) }
     val verlauf by lazy { Verlauf(File(filesDir, "verlauf.json")) }
+    val sehzeit by lazy { Sehzeit(File(filesDir, "sehzeit.jsonl")) }
     private val untertitel = Untertitellader(web = { quelle.laden("WEB", it) }) { browserabruf(this, it) }
     val offline by lazy {
         Offline(
@@ -34,7 +36,7 @@ class AllTubeApp : Application() {
             darfLaden = { !einstellungen.offlineNurWlan || !getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered },
         )
     }
-    val spieler by lazy { Spieler(this, quelle, wegwahl, offline, einstellungen, verlauf, untertitel) }
+    val spieler by lazy { Spieler(this, quelle, wegwahl, offline, einstellungen, verlauf, sehzeit, untertitel) }
     val fernseher by lazy { Fernseher(this, getSharedPreferences("fernseher", Context.MODE_PRIVATE), scope) }
     val updates by lazy { Updates(this, BuildConfig.VERSION_CODE, scope) }
 

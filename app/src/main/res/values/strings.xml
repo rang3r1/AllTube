@@ -293,8 +293,8 @@
     <string name="verlauf_fuehren_text">Merkt sich gesehene Videos und die Stelle, hier und in deinem YouTube-Konto.</string>
     <string name="verlauf_leer">Noch nichts gesehen.</string>
     <string name="verlauf_leeren">Verlauf löschen</string>
-    <string name="verlauf_leeren_hier">Löscht den Verlauf auf diesem Gerät.</string>
-    <string name="verlauf_leeren_konto">Löscht den Verlauf auf diesem Gerät und in deinem YouTube-Konto, auch für alle anderen Geräte.</string>
+    <string name="verlauf_leeren_hier">Löscht den Verlauf auf diesem Gerät. Die Statistik löschst du auf ihrer eigenen Seite.</string>
+    <string name="verlauf_leeren_konto">Löscht den Verlauf auf diesem Gerät und in deinem YouTube-Konto, auch für alle anderen Geräte. Die Statistik löschst du auf ihrer eigenen Seite.</string>
     <string name="version">Version %s</string>
     <string name="verstanden">Wird seltener vorgeschlagen</string>
     <string name="video">Video</string>
@@ -450,5 +450,32 @@
     <plurals name="themen_zahl">
         <item quantity="one">%d Thema</item>
         <item quantity="other">%d Themen</item>
+    </plurals>
+    <string name="statistik">Statistik</string>
+    <string name="hilfe_statistik">Wie lange du geschaut hast, welche Kanäle vorn liegen und was dir das Überspringen gespart hat. Gezählt wird nur auf diesem Gerät und nur, solange „Verlauf führen“ an ist. Was am Fernseher läuft, zählt nicht mit.</string>
+    <string name="spanne_woche">7 Tage</string>
+    <string name="spanne_monat">30 Tage</string>
+    <string name="spanne_jahr">Jahr</string>
+    <string name="spanne_gesamt">Gesamt</string>
+    <string name="zeit_unter_minute">unter 1 Min.</string>
+    <string name="zeit_min">%d Min.</string>
+    <string name="zeit_std">%d Std.</string>
+    <string name="zeit_std_min">%1$d Std. %2$d Min.</string>
+    <string name="statistik_angesehen">angesehen, %s</string>
+    <string name="statistik_zeit_videos">%1$s, %2$s</string>
+    <string name="statistik_tag">%1$s: %2$s</string>
+    <string name="statistik_wochentage">Je Wochentag</string>
+    <string name="statistik_lieblingskanal">Lieblingskanal</string>
+    <string name="statistik_kanaele">Weitere Kanäle</string>
+    <string name="statistik_laengste">Am längsten gesehen</string>
+    <string name="statistik_gespart">Durch Überspringen gespart</string>
+    <string name="statistik_fuss">Gezählt seit %s, nur auf diesem Gerät gespeichert.</string>
+    <string name="statistik_leer">Schau ein Video, dann siehst du hier deine Sehzeit und deine Kanäle.</string>
+    <string name="statistik_aus">Solange „Verlauf führen“ aus ist, zählt die Statistik nicht weiter.</string>
+    <string name="statistik_leeren">Statistik löschen</string>
+    <string name="statistik_leeren_text">Löscht die gezählte Sehzeit auf diesem Gerät. Der Verlauf bleibt.</string>
+    <plurals name="abschnitte_uebersprungen">
+        <item quantity="one">%d Abschnitt übersprungen</item>
+        <item quantity="other">%d Abschnitte übersprungen</item>
     </plurals>
 </resources>

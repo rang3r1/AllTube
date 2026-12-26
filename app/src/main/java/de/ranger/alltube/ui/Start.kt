@@ -96,7 +96,8 @@ fun Start(s: Steuerung) {
     // Erst wenn die Liste da ist: Die Quelle arbeitet nacheinander, die Themen hielten sie sonst auf
     LaunchedEffect(stand.eintraege != null, s.themenVeraltet, e.themen) { if (stand.eintraege != null && Startthema.Youtube in e.themen) s.themenLaden() }
     if (k.thema is Startthema.Gruppe) LaunchedEffect(s.angemeldet) { s.aboKanaeleLaden() }
-    val lieblinge = if (e.lieblinge.isEmpty()) null else s.lieblingsvideos()
+    // Für den Ring genügt der Abo-Feed; jeden Kanal abzufragen, hielte die Startseite auf
+    val lieblinge = if (e.lieblinge.isEmpty()) null else if (s.angemeldet == true) s.abovideos() else s.lieblingsvideos()
     LaunchedEffect(lieblinge) { if (lieblinge?.eintraege == null) lieblinge?.neu() }
     val kopf = remember { Weichkopf() }
     Column(Modifier.fillMaxSize().nestedScroll(kopf)) {

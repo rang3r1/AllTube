@@ -42,9 +42,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Eine nachladende Liste, die Seitenwechsel übersteht. */
+/** Eine nachladende Liste, die Seitenwechsel übersteht. [vorab] steht schon da, solange die erste Ladung dauert. */
 @Stable
-class Listenstand(private val quelle: Videoquelle, private val scope: CoroutineScope, private val holen: suspend () -> Liste) {
+class Listenstand(private val quelle: Videoquelle, private val scope: CoroutineScope, private val vorab: () -> List<Eintrag> = { emptyList() }, private val holen: suspend () -> Liste) {
     /** Null, solange noch nichts geladen ist. */
     var eintraege by mutableStateOf<List<Eintrag>?>(null)
         private set
@@ -55,7 +55,10 @@ class Listenstand(private val quelle: Videoquelle, private val scope: CoroutineS
     var weiter by mutableStateOf<Any?>(null)
         private set
 
-    fun neu() = laden { holen().let { it.eintraege to it.weiter } }
+    fun neu() {
+        if (eintraege == null) eintraege = vorab().ifEmpty { null }
+        laden { holen().let { it.eintraege to it.weiter } }
+    }
     fun mehr() {
         val w = weiter ?: return
         laden { quelle.weiter(Liste(emptyList(), w)).let { n -> (eintraege.orEmpty() + n.eintraege).distinctBy { it.id } to n.weiter } }
@@ -106,6 +109,7 @@ class Steuerung(private val app: AllTubeApp) {
     val spieler get() = app.spieler
     val einstellungen get() = app.einstellungen
     val verlauf get() = app.verlauf
+    val sehzeit get() = app.sehzeit
     val fernseher get() = app.fernseher
     val updates get() = app.updates
 
@@ -121,7 +125,7 @@ class Steuerung(private val app: AllTubeApp) {
         private set
 
     private val listen = mutableMapOf<String, Listenstand>()
-    fun liste(schluessel: String, holen: suspend () -> Liste) = listen.getOrPut(schluessel) { Listenstand(quelle, app.scope, holen) }
+    fun liste(schluessel: String, vorab: () -> List<Eintrag> = { emptyList() }, holen: suspend () -> Liste) = listen.getOrPut(schluessel) { Listenstand(quelle, app.scope, vorab, holen) }
     /** Nach An- oder Abmelden gilt nichts Geladenes mehr. */
     fun kontoGewechselt() { listen.clear(); aboKanaele = null; themenAuftrag?.cancel(); themen = emptyList(); themenVeraltet = true; kontoPruefen() }
     fun kontoPruefen() { app.scope.launch { angemeldet = quelle.angemeldet() } }
@@ -171,9 +175,10 @@ class Steuerung(private val app: AllTubeApp) {
         blatt = null
         gross = false
         when (z) { is Ziel.Playlistziel -> einstellungen.geoeffnet(z.playlist.id); is Ziel.Kanalziel -> einstellungen.geoeffnet(z.kanal.id); else -> {} }
-        // Die Suche geht von überall auf und führt dorthin zurück
-        if (z in einstellungen.leiste || z is Ziel.Fest && z.seite.waehlbar && z.seite != Seite.SUCHE) { stapel.clear(); stapel += z } else if (z != ziel) stapel += z
+        if (z != ziel) stapel += z
     }
+    /** Tipp auf die Leiste oder Einstieg von außen: beginnt neu. Alles andere legt sich mit [gehe] auf die aktuelle Seite, damit Zurück dorthin führt. */
+    fun wechseln(z: Ziel) { gehe(z); stapel.clear(); stapel += z }
     fun kanal(k: Kanal) = gehe(Ziel.Kanalziel(k))
     fun kanal(v: Video) { v.kanalId?.let { kanal(Kanal(it, v.kanal.orEmpty())) } }
     /** Falsch, wenn es nichts mehr zurückzugehen gibt. */
@@ -193,7 +198,7 @@ class Steuerung(private val app: AllTubeApp) {
 
     /** Links, geteilter Text, Kurzbefehle und Benachrichtigungen. */
     fun oeffnen(i: Intent) {
-        wert<Seite>(i.getStringExtra("seite"))?.let { return gehe(it) }
+        wert<Seite>(i.getStringExtra("seite"))?.let { return wechseln(Ziel.Fest(it)) }
         val text = i.dataString ?: i.getStringExtra(Intent.EXTRA_TEXT) ?: return
         val l = linkAus(text)
         if (l != null) oeffnen(l, i.getStringExtra("titel").orEmpty()) else if (i.action == Intent.ACTION_SEND) gehe(Ziel.Suchziel(text.take(100))) else hinweis(R.string.link_unbekannt)

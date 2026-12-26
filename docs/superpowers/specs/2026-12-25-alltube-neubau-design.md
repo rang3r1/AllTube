@@ -236,6 +236,7 @@ bietet die App nicht an (`docs/adr/0002-suchfilter.md`).
 - Unten **fünf frei wählbare Punkte plus festes „Mehr“**. „Mehr“ zeigt Angeheftetes, Konto, Einstellungen, Hilfe und was sonst nicht in der Leiste steht; Live, Gaming, News und Sport nur als Thema oder Leistenplatz, Diagnose in der Hilfe. Sechs Tippflächen sind bei 360 dp Breite
   je 60 dp breit; Beschriftungen bleiben einzeilig, ein Bildtest prüft 360 dp mit großer Schrift.
 - Standard: Start, Abos, Verlauf, Offline, Mediathek. Die Suche liegt als Lupe oben rechts auf Start, Abos und Mediathek. Wählbar außerdem: Suche, Live, Gaming, News, Sport, Konto, Einstellungen, Hilfe.
+- **Zurück:** Nur ein Tipp auf die Leiste beginnt neu. Alles andere legt sich auf die aktuelle Seite, und Zurück führt Schritt für Schritt dorthin, mit Filter und Scrollstelle; von der Wurzel eines Leistenpunkts zum ersten Punkt, dann aus der App.
 - **Anheften:** Kanäle, Playlists und gemerkte Suchen, für die Leiste und als App-Kurzbefehl.
 - Anpassen direkt an Ort und Stelle: langes Tippen auf die Leiste öffnet „Leiste anpassen“, dazu der Weg über die Einstellungen. Ordnen per Ziehen und per Knopf (TalkBack).
 - „Zurücksetzen“ stellt den Standard her. Start und Einstellungen bleiben immer erreichbar, notfalls unter „Mehr“.
@@ -290,6 +291,12 @@ Oben bis zu vier feste Plätze (Playlist, Kanal, gemerkte Suche, Offline, Verlau
 Bereich allein, mit Sortierung und Liste oder Raster. Titelbilder aus vier Videos lädt die App nur für die festen Plätze, weil jede Playlist eine Abfrage kostet.
 „Zuletzt geändert“ fehlt, weil YouTube es nicht für jede Playlist liefert; stattdessen „Zuletzt geöffnet“. Eine Lupe durchsucht Playlists, Offline, Kanäle und
 Verlauf zugleich, Playlists nur nach Namen.
+
+## 7b. Statistik
+
+Sehzeit, Zahl der Videos, Lieblingskanal und Rangliste, Wochentage, am längsten gesehene Videos und die durch Überspringen gesparte Zeit, für 7 Tage, 30 Tage, Jahr
+und Gesamt (`daten/Statistik.kt`). Gezählt wird echte Zeit, in der etwas lief, unabhängig vom Tempo, nur auf dem Gerät und nur bei eingeschaltetem Verlauf.
+Wiedergabe am Fernseher zählt nicht. YouTubes Verlauf nennt keine Sehzeit, deshalb gibt es nichts aus der Zeit davor. Tageszeiten und Themenanteile fehlen bewusst.
 
 ## 8. Vorgehen
 

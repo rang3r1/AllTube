@@ -293,8 +293,8 @@
     <string name="verlauf_fuehren_text">Remembers watched videos and your position, here and in your YouTube account.</string>
     <string name="verlauf_leer">Nothing watched yet.</string>
     <string name="verlauf_leeren">Clear history</string>
-    <string name="verlauf_leeren_hier">Clears the history on this device.</string>
-    <string name="verlauf_leeren_konto">Clears the history on this device and in your YouTube account, for all other devices too.</string>
+    <string name="verlauf_leeren_hier">Clears the history on this device. Statistics have their own delete button.</string>
+    <string name="verlauf_leeren_konto">Clears the history on this device and in your YouTube account, for all other devices too. Statistics have their own delete button.</string>
     <string name="version">Version %s</string>
     <string name="verstanden">You will see less of this</string>
     <string name="video">Video</string>
@@ -450,5 +450,32 @@
     <plurals name="themen_zahl">
         <item quantity="one">%d topic</item>
         <item quantity="other">%d topics</item>
+    </plurals>
+    <string name="statistik">Statistics</string>
+    <string name="hilfe_statistik">How long you watched, which channels lead and how much time skipping saved you. It only counts on this device and only while “Keep history” is on. What plays on the TV is not counted.</string>
+    <string name="spanne_woche">7 days</string>
+    <string name="spanne_monat">30 days</string>
+    <string name="spanne_jahr">Year</string>
+    <string name="spanne_gesamt">All time</string>
+    <string name="zeit_unter_minute">under 1 min</string>
+    <string name="zeit_min">%d min</string>
+    <string name="zeit_std">%d h</string>
+    <string name="zeit_std_min">%1$d h %2$d min</string>
+    <string name="statistik_angesehen">watched, %s</string>
+    <string name="statistik_zeit_videos">%1$s, %2$s</string>
+    <string name="statistik_tag">%1$s: %2$s</string>
+    <string name="statistik_wochentage">By weekday</string>
+    <string name="statistik_lieblingskanal">Top channel</string>
+    <string name="statistik_kanaele">More channels</string>
+    <string name="statistik_laengste">Watched longest</string>
+    <string name="statistik_gespart">Saved by skipping</string>
+    <string name="statistik_fuss">Counted since %s, stored on this device only.</string>
+    <string name="statistik_leer">Watch a video and your watch time and channels will show up here.</string>
+    <string name="statistik_aus">While “Keep history” is off, statistics stop counting.</string>
+    <string name="statistik_leeren">Delete statistics</string>
+    <string name="statistik_leeren_text">Deletes the counted watch time on this device. Your history stays.</string>
+    <plurals name="abschnitte_uebersprungen">
+        <item quantity="one">%d segment skipped</item>
+        <item quantity="other">%d segments skipped</item>
     </plurals>
 </resources>

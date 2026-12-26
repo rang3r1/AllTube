@@ -24,6 +24,7 @@ enum class Seite(@StringRes val titel: Int, val icon: Symbol, @StringRes val hil
     OFFLINE(R.string.offline, Symbol.OFFLINE, R.string.hilfe_offline),
     MEDIATHEK(R.string.mediathek, Symbol.MEDIATHEK, R.string.hilfe_mediathek),
     VERLAUF(R.string.verlauf, Symbol.VERLAUF, R.string.hilfe_verlauf),
+    STATISTIK(R.string.statistik, Symbol.STATISTIK, R.string.hilfe_statistik),
     LIVE(R.string.live, Symbol.LIVE, R.string.hilfe_live, mehr = false),
     GAMING(R.string.gaming, Symbol.GAMING, R.string.hilfe_gaming, mehr = false),
     NACHRICHTEN(R.string.nachrichten, Symbol.NACHRICHTEN, R.string.hilfe_nachrichten, mehr = false),

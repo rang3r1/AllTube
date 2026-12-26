@@ -71,11 +71,8 @@ fun <T> Chipreihe(werte: List<T>, aktiv: T?, name: @Composable (T) -> String, en
 
 fun Steuerung.bereich(b: Bereich) = liste(b.name) { if (b == Bereich.FUER_DICH) themenVeraltet = true; quelle.bereich(b) }
 fun Steuerung.abovideos() = liste("abos") { quelle.abos() }
-fun Steuerung.lieblingsvideos() = liste("lieblinge") {
-    // Mit Konto sind Lieblinge abonniert, der Abo-Feed ist dann der schnellere Weg
-    val ausAbos = if (quelle.angemeldet()) quelle.abos().videos.filter { einstellungen.istLiebling(it.kanalId) } else emptyList()
-    if (ausAbos.isNotEmpty()) Liste(ausAbos) else quelle.neuesVon(einstellungen.lieblinge)
-}
+/** Fragt jeden Kanal einzeln ab, das dauert (ADR 0004). Bis dahin steht da, was der Abo-Feed schon hergibt. */
+fun Steuerung.lieblingsvideos() = liste("lieblinge", { abovideos().eintraege.orEmpty().filter { it is Video && einstellungen.istLiebling(it.kanalId) } }) { quelle.neuesVon(einstellungen.lieblinge) }
 
 @Composable
 fun Bereichsliste(b: Bereich, s: Steuerung) = Eintragsliste(s.bereich(b), s, ohneNetz = { OhneNetz(s) { s.bereich(b).neu() } })

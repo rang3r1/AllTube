@@ -19,8 +19,8 @@ class LeisteTest {
     @Test fun ohneWahlGiltDerStandard() = assertEquals(fest(Seite.START, Seite.ABOS, Seite.VERLAUF, Seite.OFFLINE, Seite.MEDIATHEK), leisteAus(null))
 
     @Test fun unterMehrStehtNurWasSonstNirgendsErreichbarIst() {
-        assertEquals(listOf(Seite.KONTO, Seite.EINSTELLUNGEN, Seite.HILFE), mehrSeiten(STANDARD))
-        assertEquals(listOf(Seite.VERLAUF, Seite.KONTO, Seite.EINSTELLUNGEN, Seite.HILFE), mehrSeiten(STANDARD.mit(2, Ziel.Fest(Seite.LIVE))))
+        assertEquals(listOf(Seite.STATISTIK, Seite.KONTO, Seite.EINSTELLUNGEN, Seite.HILFE), mehrSeiten(STANDARD))
+        assertEquals(listOf(Seite.VERLAUF, Seite.STATISTIK, Seite.KONTO, Seite.EINSTELLUNGEN, Seite.HILFE), mehrSeiten(STANDARD.mit(2, Ziel.Fest(Seite.LIVE))))
     }
 
     @Test fun eigeneBelegungUeberstehtDenNeustart() {

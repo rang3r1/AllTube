@@ -19,6 +19,7 @@ import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import de.ranger.alltube.daten.Einstellungen
 import de.ranger.alltube.daten.Qualitaet
+import de.ranger.alltube.daten.Sehzeit
 import de.ranger.alltube.daten.Verlauf
 import de.ranger.alltube.offline.Offline
 import de.ranger.alltube.quelle.Abschnitt
@@ -61,6 +62,8 @@ private const val NEUER_VORFALL_LIVE_MS = 20_000L
 private const val TAKT_MS = 250L
 private const val MERKEN_MS = 10_000L
 private const val MELDEN_MS = 180_000L
+/** So viel Sehzeit geht höchstens verloren, wenn das System die App beendet. */
+private const val SICHERN_MS = 300_000L
 const val SCHLAF_AM_ENDE = -1L
 
 /**
@@ -70,7 +73,7 @@ const val SCHLAF_AM_ENDE = -1L
 @OptIn(UnstableApi::class)
 class Spieler(
     private val context: Context, private val quelle: Videoquelle, private val wegwahl: Wegwahl, private val offline: Offline,
-    private val einstellungen: Einstellungen, private val verlauf: Verlauf, private val untertitellader: Untertitellader,
+    private val einstellungen: Einstellungen, private val verlauf: Verlauf, private val sehzeit: Sehzeit, private val untertitellader: Untertitellader,
 ) {
     private val scope = MainScope()
     private val bandbreite = DefaultBandwidthMeter.getSingletonInstance(context)
@@ -112,6 +115,9 @@ class Spieler(
     /** Zuletzt an YouTube gemeldete Stelle; -1 noch nie. */
     private var gemeldetMs = -1L
     private var gemerktUm = 0L
+    /** Bis wann die Sehzeit gezählt ist; 0, solange nichts läuft. */
+    private var gezaehltBis = 0L
+    private var ungesichertMs = 0L
 
     private val bildschirm = context.resources.displayMetrics.let { minOf(it.widthPixels, it.heightPixels) }.coerceIn(720, 1440)
 
@@ -128,7 +134,14 @@ class Spieler(
                 }
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     takt?.cancel()
-                    if (isPlaying) takt = scope.launch { while (true) { takt(); delay(TAKT_MS) } } else merken()
+                    if (isPlaying) {
+                        gezaehltBis = SystemClock.elapsedRealtime()
+                        takt = scope.launch { while (true) { takt(); delay(TAKT_MS) } }
+                    } else {
+                        sehzeitSichern()
+                        gezaehltBis = 0
+                        merken()
+                    }
                 }
             })
         }
@@ -164,6 +177,7 @@ class Spieler(
     }
 
     private fun neu(video: Video, abMs: Long?) {
+        sehzeitSichern()
         merken()
         gescheitert.clear()
         nichtUeberspringen.clear()
@@ -213,6 +227,7 @@ class Spieler(
     }
 
     fun schliessen() {
+        sehzeitSichern()
         merken()
         auftrag?.cancel()
         nebenbei?.cancel()
@@ -233,7 +248,7 @@ class Spieler(
     /** Null schaltet ab, 0 heißt am Ende des Videos. */
     fun schlafen(minuten: Int?) { _schlaf.value = when (minuten) { null -> null; 0 -> SCHLAF_AM_ENDE; else -> SystemClock.elapsedRealtime() + minuten * 60_000L } }
     fun rueckgaengig() {
-        _uebersprungen.value?.let { nichtUeberspringen += it.abschnitt; player.seekTo(it.zurueckMs) }
+        _uebersprungen.value?.let { nichtUeberspringen += it.abschnitt; player.seekTo(it.zurueckMs); gespart(it.zurueckMs - it.abschnitt.bisMs, -1) }
         _uebersprungen.value = null
     }
 
@@ -313,6 +328,8 @@ class Spieler(
     private fun takt() {
         val stelle = player.currentPosition
         val jetzt = SystemClock.elapsedRealtime()
+        zaehlen(jetzt)
+        if (ungesichertMs > SICHERN_MS) sehzeitSichern()
         _schlaf.value?.let { if (it > 0 && jetzt >= it) { _schlaf.value = null; player.pause(); return } }
         if (jetzt - gemerktUm > MERKEN_MS) { gemerktUm = jetzt; merken(auchMelden = false) }
         if (if (gemeldetMs < 0) stelle - ab > 10_000 else stelle - gemeldetMs > MELDEN_MS) melden(stelle)
@@ -320,8 +337,26 @@ class Spieler(
         val ziel = offen.sprungziel(stelle) ?: return
         val meldung = Uebersprungen(offen.first { stelle >= it.vonMs && stelle < it.bisMs }, stelle)
         player.seekTo(ziel)
+        gespart(ziel - stelle, 1)
         _uebersprungen.value = meldung
         scope.launch { delay(5_000); if (_uebersprungen.value === meldung) _uebersprungen.value = null }
+    }
+
+    private fun zaehlen(jetzt: Long) {
+        if (gezaehltBis > 0 && einstellungen.verlaufFuehren) ungesichertMs += jetzt - gezaehltBis
+        if (gezaehltBis > 0) gezaehltBis = jetzt
+    }
+
+    /** Schreibt das bisher Gezählte weg; muss laufen, bevor ein anderes Video drankommt. */
+    fun sehzeitSichern() {
+        zaehlen(SystemClock.elapsedRealtime())
+        val ms = ungesichertMs
+        ungesichertMs = 0
+        _stand.value?.video?.let { sehzeit.merken(it, ms, _details.value?.kanalBild) }
+    }
+
+    private fun gespart(ms: Long, spruenge: Int) {
+        if (einstellungen.verlaufFuehren) _stand.value?.video?.let { sehzeit.merken(it, 0, gespartMs = ms * 100 / einstellungen.tempo, spruenge = spruenge) }
     }
 
     private fun merken(auchMelden: Boolean = true) {

@@ -99,18 +99,25 @@ fun AllTubeOberflaeche(s: Steuerung, kleinesFenster: Boolean, klein: () -> Unit)
             Column {
                 if (videoDa && !s.gross) MiniPlayer(w, tv, s)
                 if (!breit) ShortNavigationBar(Modifier.langesTippen { s.blatt = Blatt.Menue }) {
-                    s.einstellungen.leiste.forEach { z -> ShortNavigationBarItem(s.stapel.first() == z, { s.gehe(z) }, { Symbolbild(z.symbol, null) }, { Beschriftung(z.name) }) }
+                    s.einstellungen.leiste.forEach { z -> ShortNavigationBarItem(s.stapel.first() == z, { s.wechseln(z) }, { Symbolbild(z.symbol, null) }, { Beschriftung(z.name) }) }
                     ShortNavigationBarItem(s.stapel.first() !in s.einstellungen.leiste, { s.blatt = Blatt.Mehr }, { Symbolbild(Symbol.MEHR, null) }, { Beschriftung(stringResource(R.string.mehr)) })
                 }
             }
         }) { rand ->
             Row(Modifier.fillMaxSize().padding(bottom = rand.calculateBottomPadding())) {
                 if (breit) NavigationRail(Modifier.langesTippen { s.blatt = Blatt.Menue }) {
-                    s.einstellungen.leiste.forEach { z -> NavigationRailItem(s.stapel.first() == z, { s.gehe(z) }, { Symbolbild(z.symbol, null) }, label = { Beschriftung(z.name) }) }
+                    s.einstellungen.leiste.forEach { z -> NavigationRailItem(s.stapel.first() == z, { s.wechseln(z) }, { Symbolbild(z.symbol, null) }, label = { Beschriftung(z.name) }) }
                     NavigationRailItem(false, { s.blatt = Blatt.Mehr }, { Symbolbild(Symbol.MEHR, null) }, label = { Beschriftung(stringResource(R.string.mehr)) })
                 }
                 val halter = rememberSaveableStateHolder()
-                Column(Modifier.weight(1f).statusBarsPadding()) { halter.SaveableStateProvider("${s.stapel.size}${s.ziel}") { Inhalt(s.ziel, s) } }
+                val offen = s.stapel.mapIndexed { i, z -> "$i $z" }
+                val gemerkt = remember { mutableSetOf<String>() }
+                // Verlassenes vergisst Scrollstelle und Filter und beginnt beim nächsten Mal oben; nur die Wurzeln der Leiste behalten ihren Stand
+                LaunchedEffect(offen) {
+                    gemerkt.filter { it !in offen && !it.startsWith("0 ") }.forEach { halter.removeState(it); gemerkt -= it }
+                    gemerkt += offen
+                }
+                Column(Modifier.weight(1f).statusBarsPadding()) { halter.SaveableStateProvider(offen.last()) { Inhalt(s.ziel, s) } }
             }
         }
         AnimatedVisibility(videoDa && s.gross, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
@@ -168,7 +175,7 @@ private fun Inhalt(ziel: Ziel, s: Steuerung) {
         is Ziel.Playlistziel -> Playlistseite(ziel, s)
         is Ziel.Suchziel -> Suche(s, ziel)
         is Ziel.Fest -> {
-            if (ziel.seite !in setOf(Seite.START, Seite.SUCHE, Seite.ABOS, Seite.VERLAUF, Seite.MEDIATHEK)) Kopfzeile(stringResource(ziel.seite.titel), s)
+            if (ziel.seite !in setOf(Seite.START, Seite.SUCHE, Seite.ABOS, Seite.VERLAUF, Seite.MEDIATHEK, Seite.STATISTIK)) Kopfzeile(stringResource(ziel.seite.titel), s)
             when (ziel.seite) {
                 Seite.START -> Start(s)
                 Seite.ABOS -> Abos(s)
@@ -176,6 +183,7 @@ private fun Inhalt(ziel: Ziel, s: Steuerung) {
                 Seite.OFFLINE -> OfflineSeite(s)
                 Seite.MEDIATHEK -> Mediathek(s)
                 Seite.VERLAUF -> Verlaufseite(s)
+                Seite.STATISTIK -> Statistikseite(s)
                 Seite.LIVE -> Bereichsliste(Bereich.LIVE, s)
                 Seite.GAMING -> Bereichsliste(Bereich.GAMING, s)
                 Seite.NACHRICHTEN -> Bereichsliste(Bereich.NACHRICHTEN, s)
