@@ -478,4 +478,10 @@
         <item quantity="one">%d Abschnitt übersprungen</item>
         <item quantity="other">%d Abschnitte übersprungen</item>
     </plurals>
+    <string name="kanal_info">Über diesen Kanal</string>
+    <string name="kanal_links">Links</string>
+    <plurals name="kanal_links_mehr">
+        <item quantity="one">%1$s und %2$d weiterer</item>
+        <item quantity="other">%1$s und %2$d weitere</item>
+    </plurals>
 </resources>

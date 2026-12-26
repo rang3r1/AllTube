@@ -1,6 +1,6 @@
 # AllTube 2: Neubau als eigenständige App
 
-Stand: 26.12.2026, Version 2.5.0 · Beschreibt die App, wie sie gebaut ist; was fehlt, steht in Abschnitt 9
+Stand: 26.12.2026, Version 2.6.0 · Beschreibt die App, wie sie gebaut ist; was fehlt, steht in Abschnitt 9
 
 ## 1. Ziel
 
@@ -176,6 +176,9 @@ bleiben ≥ 48 dp, Symbole beschriftet.
 Beenden des Abos steckt im Menü des Abo-Knopfs.
 
 **Beschreibung, Kapitel und Kommentare** öffnen sich unter dem Video, das weiterläuft und zu sehen bleibt; „Zurück“ schließt zuerst sie.
+
+**Kanalseite:** Der Kopf zeigt Handle, Abos, Videozahl, zwei Zeilen Beschreibung und den ersten Link; ein Tipp öffnet alles samt Aufrufen, Beitrittsdatum und Land.
+MediaServiceCore liefert das nicht. `Kanalabruf.kt` fragt YouTube dafür wie ein Browser, ohne Konto und mit zwei Anfragen; scheitert das, fehlen nur diese Zeilen.
 
 **Kapitel:** Die Reihe wandert mit, das laufende hat Rand und Fortschritt. „Alle anzeigen“ oder der Kapitelname im Bild öffnet die Liste mit Bild, Start und
 Länge, im Vollbild rechts neben dem Video. Beim Spulen erscheint der Kapitelname, an der Grenze vibriert es; zurück zur Ausgangsstelle gezogen bricht ab.

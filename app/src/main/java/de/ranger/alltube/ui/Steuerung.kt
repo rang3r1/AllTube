@@ -29,6 +29,7 @@ import de.ranger.alltube.quelle.Bewertung
 import de.ranger.alltube.quelle.Eintrag
 import de.ranger.alltube.quelle.Glocke
 import de.ranger.alltube.quelle.Kanal
+import de.ranger.alltube.quelle.Kanalangaben
 import de.ranger.alltube.quelle.Link
 import de.ranger.alltube.quelle.Liste
 import de.ranger.alltube.quelle.Playlist
@@ -87,6 +88,7 @@ sealed interface Blatt {
     /** Neues Thema aus Kanälen, auf Wunsch schon mit [kanal], oder [alt] ändern. */
     data class Gruppe(val alt: Startthema.Gruppe? = null, val kanal: Kanal? = null) : Blatt
     data class Zuthema(val kanal: Kanal) : Blatt
+    data class Kanalinfo(val name: String, val angaben: Kanalangaben) : Blatt
     data object Knoepfe : Blatt
     data object Mediathek : Blatt
     data object Plaetze : Blatt

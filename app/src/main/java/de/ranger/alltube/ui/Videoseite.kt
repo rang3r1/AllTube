@@ -331,18 +331,18 @@ private fun Karte(klick: (() -> Unit)? = null, inhalt: @Composable () -> Unit) =
 
 /** Links innerhalb von YouTube bleiben in der App, Zeitmarken springen. */
 @Composable
-private fun verlinkt(t: String, s: Steuerung): AnnotatedString {
+fun verlinkt(t: String, s: Steuerung, zeiten: Boolean = true): AnnotatedString {
     val primaer = MaterialTheme.colorScheme.primary
     return remember(t, primaer) {
         val stil = TextLinkStyles(SpanStyle(color = primaer, fontWeight = FontWeight.Medium))
         buildAnnotatedString {
             append(t)
-            marken(t).forEach { m ->
+            marken(t).filter { zeiten || it.url != null }.forEach { m ->
                 val link = when {
                     m.url == null -> LinkAnnotation.Clickable("zeit", stil) { s.springen(m.abMs!!) }
                     else -> when (val l = linkAus(m.url)) {
                         null -> LinkAnnotation.Url(m.url, stil)
-                        is Link.Zuvideo, is Link.Zukanal, is Link.Zuplaylist -> LinkAnnotation.Clickable("youtube", stil) { s.oeffnen(l) }
+                        is Link.Zuvideo, is Link.Zukanal, is Link.Zuplaylist -> LinkAnnotation.Clickable("youtube", stil) { s.blatt = null; s.oeffnen(l) }
                     }
                 }
                 if (link is LinkAnnotation.Url) addLink(link, m.von, m.bis) else addLink(link as LinkAnnotation.Clickable, m.von, m.bis)

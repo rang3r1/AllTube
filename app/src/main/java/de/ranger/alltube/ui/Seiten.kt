@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -55,6 +56,7 @@ import de.ranger.alltube.quelle.Bereich
 import de.ranger.alltube.quelle.Details
 import de.ranger.alltube.quelle.Eintrag
 import de.ranger.alltube.quelle.Kanal
+import de.ranger.alltube.quelle.Kanalangaben
 import de.ranger.alltube.quelle.Kanalsortierung
 import de.ranger.alltube.quelle.Liste
 import de.ranger.alltube.quelle.Reiter
@@ -246,7 +248,9 @@ private fun Kanalinhalt(z: Ziel.Kanalziel, s: Steuerung) {
         try { reiter = s.quelle.kanal(z.kanal.id) } catch (e: CancellationException) { throw e } catch (e: Exception) { fehler = true }
     }
     LaunchedEffect(s.angemeldet) { s.aboKanaeleLaden() }
-    // Bild und Abozahl nennt YouTube nicht auf der Kanalseite, wohl aber zu jedem Video des Kanals
+    // Ohne sie fehlt nur der Text im Kopf, deshalb kein Fehlerhinweis
+    val info by produceState<Kanalangaben?>(null, z.kanal.id) { value = try { s.quelle.kanalangaben(z.kanal.id) } catch (e: CancellationException) { throw e } catch (e: Exception) { null } }
+    // Bild und Abostand nennt YouTube zu jedem Video des Kanals
     val erstes = videos.eintraege?.firstOrNull { it is Video }?.id
     val angaben by produceState<Details?>(null, z.kanal.id, erstes != null) {
         if (erstes != null && value == null) value = try { s.quelle.details(erstes) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
@@ -261,10 +265,15 @@ private fun Kanalinhalt(z: Ziel.Kanalziel, s: Steuerung) {
     }
     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Kanalbild(k, 64.dp)
-        Column(Modifier.weight(1f)) { angaben?.abos?.let { Text(abozahl(it), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+        Column(Modifier.weight(1f)) {
+            listOfNotNull(info?.handle, (info?.abos ?: angaben?.abos?.let { abozahl(it) })?.replace("Abonnenten", "Abos"), info?.videos).forEach {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
         Stern(k, s)
         Aboknopf(k, abo, s)
     }
+    info?.let { Kurzinfo(it) { s.blatt = Blatt.Kanalinfo(k.name, it) } }
     if (fragt) Texteingabe(stringResource(R.string.im_kanal_suchen), frage.orEmpty(), { fragt = false }) { frage = it }
     frage?.let { f ->
         Abschnittstitel(stringResource(R.string.treffer_fuer, f)) { TextButton({ frage = null }) { Text(stringResource(R.string.schliessen)) } }
@@ -277,6 +286,20 @@ private fun Kanalinhalt(z: Ziel.Kanalziel, s: Steuerung) {
     Chipreihe((0..r.size).toList(), i, { if (it == 0) videosText else r[it - 1].titel }) { platz = it }
     if (i > 0) return Eintragsliste(s.liste("kanal:${z.kanal.id}:${r[i - 1].titel}") { r[i - 1].liste }, s, zeile = true, alles = true)
     Eintragsliste(videos, s, zeile = true, alles = true) { item(key = "sortierung", span = volleBreite) { Chipreihe(Kanalsortierung.entries, sortierung, { stringResource(it.text) }) { sortierung = it } } }
+}
+
+/** Zwei Zeilen Beschreibung und der erste Link; ein Tipp zeigt alles. */
+@Composable
+private fun Kurzinfo(a: Kanalangaben, klick: () -> Unit) = Column(Modifier.fillMaxWidth().clickable(onClick = klick).padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)) {
+    val erster = a.links.firstOrNull()?.adresse
+    val rest = a.links.size - 1
+    a.beschreibung?.let { Text(it.replace(Regex("\\s+"), " "), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+    val zeile = when {
+        erster == null -> if (a.beschreibung == null) stringResource(R.string.kanal_info) else return@Column
+        rest == 0 -> erster
+        else -> pluralStringResource(R.plurals.kanal_links_mehr, rest, erster, rest)
+    }
+    Text(zeile, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable

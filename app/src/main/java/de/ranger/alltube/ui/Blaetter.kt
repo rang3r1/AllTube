@@ -1,6 +1,7 @@
 package de.ranger.alltube.ui
 
 import android.os.SystemClock
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -33,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +54,7 @@ import de.ranger.alltube.quelle.Details
 import de.ranger.alltube.quelle.Kanal
 import de.ranger.alltube.quelle.Playlistwahl
 import de.ranger.alltube.quelle.Video
+import de.ranger.alltube.quelle.linkAus
 import de.ranger.alltube.sprache.tonspuren
 import de.ranger.alltube.wiedergabe.SCHLAF_AM_ENDE
 import kotlinx.coroutines.CancellationException
@@ -70,6 +73,7 @@ fun Blaetter(s: Steuerung) {
         Blatt.Themen -> Themenblatt(s, zu)
         is Blatt.Thema -> Themaneu(b, s, zu)
         is Blatt.Gruppe -> Gruppenblatt(b, s, zu)
+        is Blatt.Kanalinfo -> Kanalinfo(b, s, zu)
         is Blatt.Zuthema -> Zuthema(b.kanal, s, zu)
         Blatt.Knoepfe -> Rahmen(stringResource(R.string.knoepfe_anpassen), zu) { Reihenfolge(Knopf.entries, s.einstellungen.knoepfe) { s.einstellungen.knoepfe = it } }
         Blatt.Mediathek -> Mediathekblatt(s, zu)
@@ -125,6 +129,24 @@ private fun Aktionsblatt(b: Blatt.Aktionen, s: Steuerung, zu: () -> Unit) = Rahm
         val an = s.einstellungen.istLiebling(kanal.id)
         Zeile(if (an) Symbol.STERN else Symbol.STERN_LEER, stringResource(if (an) R.string.liebling_entfernen else R.string.liebling_machen, kanal.name), klick = tun { s.liebling(kanal) })
         Zeile(Symbol.VERBERGEN, stringResource(R.string.kanal_ausblenden), klick = tun { s.kanalAusblenden(v.copy(kanal = kanal.name, kanalId = kanal.id)) })
+    }
+}
+
+/** Uhrzeiten sind hier Sendezeiten, keine Sprungmarken. */
+@Composable
+private fun Kanalinfo(b: Blatt.Kanalinfo, s: Steuerung, zu: () -> Unit) = Rahmen(b.name, zu) {
+    val a = b.angaben
+    val browser = LocalUriHandler.current
+    Erklaerung(listOfNotNull(a.handle, a.abos, a.videos, a.aufrufe, a.beitritt, a.land).joinToString("\n"))
+    a.beschreibung?.let { Text(verlinkt(it, s, zeiten = false), Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium) }
+    if (a.links.isNotEmpty()) Text(stringResource(R.string.kanal_links), Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
+    a.links.forEach { l ->
+        // Ohne Browser wirft openUri
+        fun auf() { zu(); linkAus(l.url)?.let { s.oeffnen(it) } ?: runCatching { browser.openUri(l.url) }.onFailure { s.hinweis(R.string.link_unbekannt) } }
+        Column(Modifier.fillMaxWidth().clickable { auf() }.heightIn(min = 52.dp).padding(horizontal = 24.dp, vertical = 6.dp), Arrangement.Center) {
+            Text(l.titel, color = MaterialTheme.colorScheme.primary)
+            if (l.adresse != l.titel) Text(l.adresse, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

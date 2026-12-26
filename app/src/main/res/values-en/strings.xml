@@ -478,4 +478,10 @@
         <item quantity="one">%d segment skipped</item>
         <item quantity="other">%d segments skipped</item>
     </plurals>
+    <string name="kanal_info">About this channel</string>
+    <string name="kanal_links">Links</string>
+    <plurals name="kanal_links_mehr">
+        <item quantity="one">%1$s and %2$d more</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
 </resources>

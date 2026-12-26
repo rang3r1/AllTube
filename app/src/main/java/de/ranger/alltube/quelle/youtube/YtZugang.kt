@@ -6,6 +6,7 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata
 import com.liskovsoft.mediaserviceinterfaces.data.NotificationState
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account
 import com.liskovsoft.youtubeapi.auth.V2.AuthService
+import com.liskovsoft.youtubeapi.common.helpers.PostDataHelper
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager
 import com.liskovsoft.youtubeapi.service.YouTubeSignInService
 import com.liskovsoft.youtubeapi.service.internal.YouTubeAccountManager
@@ -20,6 +21,7 @@ import de.ranger.alltube.quelle.Details
 import de.ranger.alltube.quelle.Eintrag
 import de.ranger.alltube.quelle.Glocke
 import de.ranger.alltube.quelle.Kanal
+import de.ranger.alltube.quelle.Kanalangaben
 import de.ranger.alltube.quelle.Kanalsortierung
 import de.ranger.alltube.quelle.Kapitel
 import de.ranger.alltube.quelle.Kommentar
@@ -130,6 +132,13 @@ object YtZugang : Videoquelle {
 
     override suspend fun kanal(id: String): List<Reiter> = aufruf {
         YtBruecke.kanal(id).filterNotNull().filter { !it.isEmpty }.map { Reiter(it.title.orEmpty(), liste(listOf(it))) }.filter { it.liste.eintraege.isNotEmpty() }
+    }
+
+    override suspend fun kanalangaben(id: String): Kanalangaben? {
+        suspend fun frage(teil: String) = aufruf { PostDataHelper.createQueryWeb(teil) }.let { daneben { browse(it) } }
+        val seite = frage("\"browseId\":\"${jsonText(id)}\"")
+        val info = infoSchluessel(seite)?.let { try { frage("\"continuation\":\"${jsonText(it)}\"") } catch (e: CancellationException) { throw e } catch (e: Exception) { null } }
+        return kanalangaben(seite, info)
     }
 
     override suspend fun kanalVideos(id: String, sortierung: Kanalsortierung): Liste {

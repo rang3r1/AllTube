@@ -31,6 +31,7 @@ open class FakeQuelle(var konto: Boolean = true, val antworten: (String) -> Antw
     override suspend fun playlists() = emptyList<Playlist>()
     override suspend fun playlist(id: String) = Liste(emptyList())
     override suspend fun kanal(id: String) = emptyList<Reiter>()
+    override suspend fun kanalangaben(id: String): Kanalangaben? = null
     override suspend fun kanalVideos(id: String, sortierung: Kanalsortierung) = Liste(emptyList())
     override suspend fun kanalsuche(id: String, text: String) = Liste(emptyList())
     override suspend fun kommentare(schluessel: String) = Kommentare(emptyList(), null)

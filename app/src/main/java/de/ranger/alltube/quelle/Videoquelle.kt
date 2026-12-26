@@ -53,6 +53,14 @@ enum class Abschnittsart(val schluessel: String) {
     WERBUNG("sponsor"), EIGENWERBUNG("selfpromo"), AUFRUF("interaction"), INTRO("intro"), ABSPANN("outro"), VORSCHAU("preview"), FUELLSTOFF("filler")
 }
 
+/** [adresse] ist die lesbare Kurzform, [url] das Ziel. */
+data class Kanallink(val titel: String, val adresse: String, val url: String)
+/** Was ein Kanal über sich angibt, Zahlen und Datum schon als Text in der Sprache des Geräts; was fehlt, ist null. */
+data class Kanalangaben(
+    val handle: String?, val beschreibung: String?, val links: List<Kanallink> = emptyList(), val abos: String? = null, val videos: String? = null,
+    val aufrufe: String? = null, val beitritt: String? = null, val land: String? = null,
+)
+
 class Playlistwahl(val id: String, val titel: String, val drin: Boolean)
 data class Konto(val id: Int, val name: String, val bildUrl: String?, val aktiv: Boolean)
 class Reiter(val titel: String, val liste: Liste)
@@ -81,6 +89,7 @@ interface Videoquelle {
     suspend fun playlists(): List<Playlist>
     suspend fun playlist(id: String): Liste
     suspend fun kanal(id: String): List<Reiter>
+    suspend fun kanalangaben(id: String): Kanalangaben?
     suspend fun kanalVideos(id: String, sortierung: Kanalsortierung): Liste
     suspend fun kanalsuche(id: String, text: String): Liste
 

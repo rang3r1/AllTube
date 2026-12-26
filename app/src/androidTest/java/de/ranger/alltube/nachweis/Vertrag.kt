@@ -40,6 +40,7 @@ class Vertrag {
         pruefe("sponsorblock") { q.abschnitte("dQw4w9WgXcQ", Abschnittsart.entries.toSet()).size + 1 }
         val kanal = d!!.kanalId!!
         pruefe("kanal") { q.kanal(kanal).size }
+        pruefe("kanalangaben") { q.kanalangaben(kanal).let { it?.handle != null && it.beschreibung != null && it.links.isNotEmpty() && it.videos != null && it.beitritt != null } }
         pruefe("kanal per Handle") { q.kanal("@tagesschau").size }
         for (s in Kanalsortierung.entries) pruefe("kanalvideos $s") { q.kanalVideos(kanal, s).videos.size }
         pruefe("kanalsuche") { q.kanalsuche(kanal, "never").eintraege.size }
