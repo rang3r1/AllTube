@@ -1,6 +1,6 @@
 # AllTube 2: Neubau als eigenständige App
 
-Stand: 26.12.2026, Version 2.7.0 · Beschreibt die App, wie sie gebaut ist; was fehlt, steht in Abschnitt 9
+Stand: 27.12.2026, Version 2.7.0 · Beschreibt die App, wie sie gebaut ist; was fehlt, steht in Abschnitt 9
 
 ## 1. Ziel
 
@@ -248,13 +248,15 @@ Zusätzlich im selben Muster, weil YouTube dort ebenfalls Reihen zeigt:
 - **Themen auf Start:** Für dich, Lieblinge, eigene Themen (Suche samt Filtern oder eine Auswahl von Kanälen, siehe [0005](../../adr/0005-kanalgruppen.md)) und die persönlichen Reihen, die YouTube dem Konto liefert. Reihenfolge frei,
   YouTubes Themen einzeln oder ganz ausblendbar. Gaming, News, Sport und Live sind ab Werk aus. Vorschläge kommen von YouTube, aus Suchen und oft gesehenen Kanälen; ausgewertet wird auf dem Gerät.
   Darüber die Lieblingskanäle (Ring = neues Video), darunter das zuletzt angefangene Video. Listen wahlweise kompakt (Standard), als Raster oder mit großen Bildern.
+  Scheitert ein Bild, etwa bei kurz gestörtem Netz, lädt die App es bis zu sechsmal in rund einer Minute neu (`Bildlader.kt`); das gilt für alle Bilder.
   Die Themenknöpfe der YouTube-App selbst sind nicht erreichbar: Web- und Handyzugang lehnen die TV-Anmeldung ab.
 - **Knöpfe unter dem Video:** Reihenfolge und Sichtbarkeit; Ausgeblendetes liegt unter „Mehr“.
 
 ### 5.5 Player
 
 Der Player liegt über allem, ist keine eigene Activity und wird wie bei YouTube nach unten zum Mini-Player und wieder hoch gezogen; Wisch nach oben geht ins Vollbild,
-Doppeltippen spult und jeder weitere Tipp addiert, zwei Finger zoomen bis fünffach, langes Drücken spielt doppelt so schnell. Shorts spielen im normalen Player und lassen sich ausblenden.
+Doppeltippen spult und jeder weitere Tipp addiert, zwei Finger zoomen bis fünffach (`ui/Gesten.kt`), langes Drücken spielt doppelt so schnell. Vergrößert verschiebt ein Finger das Bild; Helligkeit, Lautstärke und Verkleinern per Wisch gehen erst nach dem Zurückzoomen wieder.
+Shorts spielen im normalen Player und lassen sich ausblenden.
 Beim Verlassen der App läuft ein spielendes Video wahlweise als schwebendes Fenster, nur mit Ton oder gar nicht weiter; ein pausiertes bleibt zurück.
 
 ## 6. Funktionsumfang
@@ -281,7 +283,7 @@ Die Hilfe zeigt zuerst, wie sich die App anpassen lässt (`ui/Hilfe.kt`):
 - **Suche** über Erklärungen und Einstellungen zugleich. Schalter lassen sich im Treffer umlegen, andere Einstellungen öffnen sich an der richtigen Stelle.
 - **Modell der Startseite** mit den eigenen Lieblingen, Themen, der Ansicht und der Leiste; jeder Bereich führt zum Anpassen.
 - **Wünsche** in Alltagssprache als Schalter. Sie schreiben dieselben Einstellungen wie die Einstellungsseite.
-- **Gesten üben** (`ui/Gestenuebung.kt`) mit denselben Schwellen wie im Player, ohne Video.
+- **Gesten üben** (`ui/Gestenuebung.kt`) ohne Video: Doppeltippen, Halten, Hoch- und Runterwischen, Spulen. Zoom, addierte Sprünge und das Hochziehen des Mini-Players stehen nur im Hilfetext.
 - **Alles erklärt:** ein Eintrag je Funktion und Seite, aufklappbar, mit Weg dorthin.
 - **Tipps auf Start** (`daten/Tipps.kt`): höchstens drei, jeder nur bis zur Antwort, höchstens einer am Tag. Keine Einführungstour.
 
@@ -330,6 +332,7 @@ Gradle und Emulator laufen nicht gleichzeitig; der Emulator wird mit den Schwest
 |---|---|
 | Wiedergabe am Fernseher ist nur gegen einen Testserver geprüft | Probe an einem echten Fernseher (#17) |
 | Update aus der App ist ungeprüft | erstes Release, danach Standardzweig umstellen und Fork archivieren (#18) |
+| Zoom, addierte Sprünge, Hochziehen des Mini-Players und das Nachladen von Bildern sind nur im Emulator geprüft | auf dem Handy ausprobieren |
 | Tablet und TalkBack sind nicht geprüft | einmal durchspielen (#18) |
 | Übersetzte Untertitel lehnt YouTube oft ab | im Alltag beobachten (`docs/adr/0003-sprache.md`) |
 
