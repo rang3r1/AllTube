@@ -128,7 +128,7 @@ von Hand, wenn ein Live-Test rot wird oder ein Fehler auftritt. LibreTubes Umset
 |---|---|
 | Paket | `de.ranger.alltube` wie die Schwester-Apps, eigener neuer Schlüssel. Die App liegt neben dem alten AllTube und verändert es nicht |
 | Version | beginnt bei 2.0.0 (Verwechslung mit alten 1.x-Releases vermeiden), versionCode x·10000 + y·100 + z |
-| Repo | dasselbe GitHub-Repo, Zweig `neubau` mit eigener Geschichte. Mit dem ersten Release wird er Standardzweig, der Fork bleibt als `fork-archiv`, der alte Sync-Workflow endet. Bis dahin ist `master` noch der Fork |
+| Repo | dasselbe GitHub-Repo, Standardzweig `neubau` mit eigener Geschichte. Der Fork (früher `master`) liegt als `fork-archiv` daneben, ohne automatischen Abgleich mit SmartTube |
 | Releases | noch keins; Tag `vX.Y.Z` ohne `+st…`; die alte App erkennt ihn nicht und bietet nichts Falsches an |
 | Umstieg | neue App installieren, anmelden, alte deinstallieren. Abos, Verlauf und Playlists kommen vom Konto |
 
@@ -331,7 +331,6 @@ Gradle und Emulator laufen nicht gleichzeitig; der Emulator wird mit den Schwest
 | Punkt | Nächster Schritt |
 |---|---|
 | Wiedergabe am Fernseher ist nur gegen einen Testserver geprüft | Probe an einem echten Fernseher (#17) |
-| Standardzweig ist noch der alte Fork | auf `neubau` umstellen und Fork archivieren (#18) |
 | Zoom, addierte Sprünge, Hochziehen des Mini-Players und das Nachladen von Bildern sind nur im Emulator geprüft | auf dem Handy ausprobieren |
 | MediaServiceCore meldet HTTP-Fehler als `null`: Listen wirken dann leer, und abgelehnte Kontoaktionen gelten als geglückt | in `quelle/youtube` eine Stelle schaffen, die den HTTP-Status kennt |
 | Tablet und TalkBack sind nicht geprüft | einmal durchspielen (#18) |
