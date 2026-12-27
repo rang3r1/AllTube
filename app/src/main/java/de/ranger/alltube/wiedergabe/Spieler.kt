@@ -39,6 +39,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -207,7 +208,7 @@ class Spieler(
     private suspend fun versuch(block: suspend () -> Unit) = try { block() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
 
     /** Nach einem Like oder Abo, ohne alles neu zu laden. */
-    fun detailsSetzen(d: Details) { _details.value = d }
+    fun detailsAendern(wie: (Details) -> Details) = _details.update { it?.let(wie) }
 
     fun einreihen(v: Video, gleich: Boolean) { if (_stand.value == null) spielen(v) else _schlange.value = _schlange.value.mit(v, gleich) }
     fun ausreihen(v: Video) { _schlange.value = _schlange.value.ohne(v) }

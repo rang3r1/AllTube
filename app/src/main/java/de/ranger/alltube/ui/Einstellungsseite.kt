@@ -176,5 +176,5 @@ private fun Einstellungsliste(s: Steuerung) = Column(Modifier.fillMaxSize().vert
     Eintrag(stringResource(R.string.wiederherstellen), "") { laden.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }
     val u = update
     if (u != null) Eintrag(stringResource(R.string.update_titel, u.update.version), u.prozent?.let { stringResource(R.string.prozent, it) } ?: stringResource(if (u.fehler) R.string.update_fehler else R.string.update_laden)) { s.updates.laden() }
-    else Eintrag(stringResource(R.string.version, BuildConfig.VERSION_NAME), stringResource(R.string.update_suchen)) { s.tun { s.updates.pruefen(); if (s.updates.stand.value == null) s.hinweis(R.string.update_keins) } }
+    else Eintrag(stringResource(R.string.version, BuildConfig.VERSION_NAME), stringResource(R.string.update_suchen)) { s.tun { check(s.updates.pruefen()); if (s.updates.stand.value == null) s.hinweis(R.string.update_keins) } }
 }

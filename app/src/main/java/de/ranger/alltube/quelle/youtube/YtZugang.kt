@@ -175,7 +175,7 @@ object YtZugang : Videoquelle {
             m.chapters.orEmpty().filterNotNull().map { Kapitel(it.title.orEmpty(), it.startTimeMs, it.cardImageUrl.oderNull()) },
             liste(m.suggestions).videos.filter { it.id != id }, m.isSubscribed,
             when (m.likeStatus) { MediaItemMetadata.LIKE_STATUS_LIKE -> Bewertung.MAG; MediaItemMetadata.LIKE_STATUS_DISLIKE -> Bewertung.MAG_NICHT; else -> Bewertung.KEINE },
-            m.commentsKey.oderNull(), m.liveChatKey.oderNull(), m.notificationStates.orEmpty().filterNotNull().map { Glocke(it.title.orEmpty(), it.isSelected, it) },
+            m.commentsKey.oderNull(), m.liveChatKey.oderNull(), m.notificationStates.orEmpty().filterNotNull().map { Glocke(it.title.orEmpty(), it.isSelected, it) }, id,
         )
     }
 

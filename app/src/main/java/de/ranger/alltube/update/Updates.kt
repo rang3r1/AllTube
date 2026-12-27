@@ -42,15 +42,16 @@ fun updateAus(json: String, aktuell: Int): Update? = runCatching {
 }.getOrNull()
 
 /** Verfügbares Update und sein Ladestand. Android prüft beim Installieren Paketname und Signatur und lässt bestätigen. */
-class Updates(private val context: Context, private val aktuell: Int, private val scope: CoroutineScope) {
+class Updates(private val context: Context, private val aktuell: Int, private val scope: CoroutineScope, private val adresse: String = NEUESTE) {
     private val _stand = MutableStateFlow<UpdateStand?>(null)
     val stand: StateFlow<UpdateStand?> = _stand
 
-    /** Wirft nie; eine Störung lässt den alten Stand stehen. */
-    suspend fun pruefen() = withContext(Dispatchers.IO) {
-        val json = runCatching { URL(NEUESTE).openStream().bufferedReader().use { it.readText() } }.getOrNull() ?: return@withContext
+    /** Falsch, wenn GitHub nicht geantwortet hat; dann bleibt der alte Stand stehen. Wirft nie. */
+    suspend fun pruefen(): Boolean = withContext(Dispatchers.IO) {
+        val json = runCatching { URL(adresse).openStream().bufferedReader().use { it.readText() } }.getOrNull() ?: return@withContext false
         val neu = updateAus(json, aktuell)
         _stand.update { alt -> if (alt?.prozent != null || alt?.update == neu) alt else neu?.let { UpdateStand(it) } }
+        true
     }
 
     fun laden() {

@@ -36,7 +36,7 @@ data class Details(
     val titel: String?, val kanal: String?, val kanalId: String?, val kanalBild: String?, val abos: String?, val aufrufe: String?, val datum: String?,
     val likes: String?, val beschreibung: String?, val kapitel: List<Kapitel>, val vorschlaege: List<Video>,
     val abonniert: Boolean = false, val bewertung: Bewertung = Bewertung.KEINE, val kommentare: String? = null, val chat: String? = null,
-    val glocken: List<Glocke> = emptyList(),
+    val glocken: List<Glocke> = emptyList(), val videoId: String = "",
 )
 
 /** Startseite und Links liefern Titel oder Kanal nicht mit; was schon da ist, bleibt. */

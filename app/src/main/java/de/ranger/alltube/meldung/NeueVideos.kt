@@ -61,6 +61,10 @@ fun neueVideos(feed: List<Video>, bekannt: Set<String>?, e: Einstellungen, kanae
 /** Geplantes fehlt darin, damit es sich meldet, sobald es da ist. */
 fun gemerkt(feed: List<Video>, bekannt: Set<String>?): List<String> = (feed.filter { !it.geplant }.map { it.id } + bekannt.orEmpty()).distinct().take(GEMERKT)
 
+/** Lieblinge, deren alte Videos erfasst sind. Scheitert der erste Abruf eines neuen, zählt er noch nicht; sonst gälten seine alten Videos später als neu. */
+fun erfassteKanaele(feed: List<Video>, lieblinge: Set<String>, bisher: Set<String>): Set<String> =
+    lieblinge intersect (bisher + feed.mapNotNull { it.kanalId })
+
 /** Fragt stündlich den Abo-Feed ab, eine Anfrage für alle Kanäle. */
 class NeueVideos(context: Context, werte: WorkerParameters) : CoroutineWorker(context, werte) {
     override suspend fun doWork(): Result {
@@ -74,9 +78,10 @@ class NeueVideos(context: Context, werte: WorkerParameters) : CoroutineWorker(co
         val prefs = app.getSharedPreferences("meldungen", Context.MODE_PRIVATE)
         val bekannt = prefs.getString("bekannt", null)?.let { JSONArray(it).texte().toSet() }
         val gleicheQuelle = prefs.getBoolean("konto", konto) == konto
-        val neu = neueVideos(feed, bekannt.takeIf { gleicheQuelle }, app.einstellungen, if (konto) null else prefs.getStringSet("kanaele", emptySet()))
+        val erfasst = prefs.getStringSet("kanaele", null).orEmpty().takeIf { gleicheQuelle }.orEmpty()
+        val neu = neueVideos(feed, bekannt.takeIf { gleicheQuelle }, app.einstellungen, if (konto) null else erfasst)
         // Erst merken: Lieber eine Meldung verpassen als dieselbe stündlich wiederholen
-        prefs.edit().putString("bekannt", JSONArray(gemerkt(feed, bekannt)).toString()).putBoolean("konto", konto).putStringSet("kanaele", lieblinge).commit()
+        prefs.edit().putString("bekannt", JSONArray(gemerkt(feed, bekannt)).toString()).putBoolean("konto", konto).putStringSet("kanaele", erfassteKanaele(feed, lieblinge, erfasst)).commit()
         melden(app, neu)
         return Result.success()
     }

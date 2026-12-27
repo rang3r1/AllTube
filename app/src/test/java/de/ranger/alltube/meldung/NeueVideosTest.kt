@@ -29,6 +29,19 @@ class NeueVideosTest {
         assertTrue(neueVideos(feed, emptySet(), e, setOf("X")).isEmpty())
         assertEquals(listOf("1"), neueVideos(feed, emptySet(), e, setOf("L")).map { it.id })
     }
+    @Test fun `ein neuer Liebling, dessen erster Abruf scheitert, meldet spaeter nicht seine alten Videos`() {
+        e.lieblinge = listOf(Kanal("L", "Liebling"), Kanal("N", "Neu"))
+        val alle = setOf("L", "N")
+        val altesVonN = Video("n1", "alt", kanalId = "N")
+        // N fehlt im ersten Lauf, L ist längst erfasst
+        val nachEins = erfassteKanaele(feed, alle, setOf("L", "weg"))
+        assertEquals(setOf("L"), nachEins)
+        assertTrue(neueVideos(feed + altesVonN, gemerkt(feed, null).toSet(), e, nachEins).none { it.kanalId == "N" })
+        // Danach zählt N, auch wenn ein Lauf mal ohne ihn bleibt
+        val nachZwei = erfassteKanaele(feed + altesVonN, alle, nachEins)
+        assertEquals(alle, erfassteKanaele(feed, alle, nachZwei))
+        assertEquals(listOf("n2"), neueVideos(listOf(altesVonN, Video("n2", "neu", kanalId = "N")), setOf("n1"), e, nachZwei).map { it.id })
+    }
     @Test fun `Geplantes meldet sich, sobald es da ist`() {
         val merk = gemerkt(feed, setOf("alt"))
         assertEquals(listOf("1", "2", "3", "alt"), merk)

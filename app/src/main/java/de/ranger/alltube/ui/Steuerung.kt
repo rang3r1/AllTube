@@ -132,7 +132,8 @@ class Steuerung(private val app: AllTubeApp) {
     fun kontoGewechselt() { listen.clear(); aboKanaele = null; themenAuftrag?.cancel(); themen = emptyList(); themenVeraltet = true; kontoPruefen() }
     fun kontoPruefen() { app.scope.launch { angemeldet = quelle.angemeldet() } }
 
-    var aboKanaele by mutableStateOf<List<Kanal>?>(null)
+    private val aktionen = Kontoaktionen(quelle, einstellungen) { spieler.detailsAendern(it) }
+    var aboKanaele by aktionen::aboKanaele
         private set
     fun aboKanaeleLaden() { if (angemeldet == true && aboKanaele == null) app.scope.launch { try { aboKanaele = quelle.kanaele() } catch (e: CancellationException) { throw e } catch (_: Exception) {} } }
 
@@ -248,17 +249,12 @@ class Steuerung(private val app: AllTubeApp) {
     fun loeschen(v: Video) { app.scope.launch { offline.loeschen(v.id) } }
 
     fun bewerten(v: Video, b: Bewertung) = mitKonto {
-        val d = spieler.details.value ?: return@mitKonto
-        val neu = if (d.bewertung == b) Bewertung.KEINE else b
-        spieler.detailsSetzen(d.copy(bewertung = neu))
-        app.scope.launch { try { quelle.bewerten(v.id, neu) } catch (e: CancellationException) { throw e } catch (e: Exception) { spieler.detailsSetzen(d); hinweis(R.string.aktion_fehler) } }
+        val alt = spieler.details.value?.takeIf { it.videoId == v.id }?.bewertung ?: return@mitKonto
+        tun { aktionen.bewerten(v.id, alt, if (alt == b) Bewertung.KEINE else b) }
     }
 
     fun abonnieren(k: Kanal, an: Boolean, danach: () -> Unit = {}) = mitKonto {
-        spieler.details.value?.takeIf { it.kanalId == k.id }?.let { spieler.detailsSetzen(it.copy(abonniert = an)) }
-        aboKanaele = aboKanaele?.let { l -> if (an) l + k else l.filter { it.id != k.id } }
-        if (!an && einstellungen.istLiebling(k.id)) einstellungen.lieblingUmschalten(k)
-        tun(if (an) R.string.abonniert else R.string.abbestellt, danach) { quelle.abonnieren(k.id, an) }
+        tun(if (an) R.string.abonniert else R.string.abbestellt, danach) { aktionen.abonnieren(k, an) }
     }
 
     /** Ein Liebling wird mit abonniert, damit er auch auf anderen Geräten auftaucht. */
@@ -272,7 +268,8 @@ class Steuerung(private val app: AllTubeApp) {
 
     fun glocke(g: Glocke) = tun {
         quelle.glocke(g)
-        spieler.details.value?.let { d -> spieler.detailsSetzen(d.copy(glocken = d.glocken.map { Glocke(it.titel, it === g, it.schluessel) })) }
+        // Inzwischen kann ein anderes Video dran sein
+        spieler.detailsAendern { d -> if (g in d.glocken) d.copy(glocken = d.glocken.map { Glocke(it.titel, it === g, it.schluessel) }) else d }
     }
 
     fun keinInteresse(v: Video, l: Listenstand?) { l?.ohne(v.id); v.keinInteresse?.let { k -> tun(R.string.verstanden) { quelle.keinInteresse(k) } } }
