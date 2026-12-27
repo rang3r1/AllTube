@@ -1,6 +1,6 @@
 # AllTube 2: Neubau als eigenständige App
 
-Stand: 27.12.2026, Version 2.7.0 · Beschreibt die App, wie sie gebaut ist; was fehlt, steht in Abschnitt 9
+Stand: 27.12.2026, Version 2.7.1 · Beschreibt die App, wie sie gebaut ist; was fehlt, steht in Abschnitt 9
 
 ## 1. Ziel
 
