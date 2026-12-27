@@ -144,6 +144,8 @@ object YtZugang : Videoquelle {
         YtBruecke.kanal(id).oderFehler().filterNotNull().filter { !it.isEmpty }.map { Reiter(it.title.orEmpty(), liste(listOf(it))) }.filter { it.liste.eintraege.isNotEmpty() }
     }
 
+    override suspend fun kanalVon(handle: String): String? = aufruf { kanalanfrage(handle) }.let { daneben { kanalIdAus(it) } }
+
     override suspend fun kanalangaben(id: String): Kanalangaben? {
         suspend fun frage(teil: String) = aufruf { PostDataHelper.createQueryWeb(teil) }.let { daneben { browse(it) } }
         val seite = frage("\"browseId\":\"${jsonText(id)}\"")

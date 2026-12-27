@@ -18,6 +18,12 @@ data class Schlange(val videos: List<Video> = emptyList(), val index: Int = 0) {
         return Schlange(frueher + v + videos.drop(index + 1), frueher.size)
     }
 
+    /** Der später geladene Rest einer Playlist. [mischen] verteilt ihn unter alles, was noch kommt. */
+    fun nachgereicht(rest: List<Video>, mischen: Boolean): Schlange {
+        val neu = rest.filter { r -> videos.none { it.id == r.id } }
+        return if (mischen) copy(videos = videos.take(index + 1) + (videos.drop(index + 1) + neu).shuffled()) else copy(videos = videos + neu)
+    }
+
     /** [gleich]: direkt nach dem laufenden, sonst ans Ende. */
     fun mit(v: Video, gleich: Boolean): Schlange {
         val hier = videos.getOrNull(index) ?: return Schlange(listOf(v))

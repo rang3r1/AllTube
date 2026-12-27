@@ -89,6 +89,8 @@ interface Videoquelle {
     suspend fun playlists(): List<Playlist>
     suspend fun playlist(id: String): Liste
     suspend fun kanal(id: String): List<Reiter>
+    /** Kanal-ID zu „@name“; null, wenn es ihn nicht gibt. */
+    suspend fun kanalVon(handle: String): String?
     suspend fun kanalangaben(id: String): Kanalangaben?
     suspend fun kanalVideos(id: String, sortierung: Kanalsortierung): Liste
     suspend fun kanalsuche(id: String, text: String): Liste

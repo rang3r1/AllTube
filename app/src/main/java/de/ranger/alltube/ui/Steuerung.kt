@@ -24,6 +24,7 @@ import de.ranger.alltube.daten.Ziel
 import de.ranger.alltube.daten.mit
 import de.ranger.alltube.daten.wert
 import de.ranger.alltube.fernseher.Tv
+import de.ranger.alltube.offline.OfflineVideo
 import de.ranger.alltube.offline.Stufe
 import de.ranger.alltube.quelle.Bewertung
 import de.ranger.alltube.quelle.Eintrag
@@ -42,6 +43,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 /** Eine nachladende Liste, die Seitenwechsel übersteht. [vorab] steht schon da, solange die erste Ladung dauert. */
 @Stable
@@ -66,10 +68,23 @@ class Listenstand(private val quelle: Videoquelle, private val scope: CoroutineS
     }
     fun ohne(id: String) { eintraege = eintraege?.filter { it.id != id } }
 
+    /** Lädt bis zum Ende; wirft, wenn eine Ladung scheitert. */
+    suspend fun alles(): List<Eintrag> {
+        // Mixe hören nie auf, Playlists fassen höchstens 5000
+        while (weiter != null && eintraege.orEmpty().size < 5_000) {
+            val vorher = weiter
+            mehr()
+            lauf?.join()
+            if (fehler || weiter === vorher) throw IOException("Liste unvollständig")
+        }
+        return eintraege.orEmpty()
+    }
+
+    private var lauf: Job? = null
     private fun laden(block: suspend () -> Pair<List<Eintrag>, Any?>) {
         if (laedt) return
         laedt = true
-        scope.launch {
+        lauf = scope.launch {
             try { val (e, w) = block(); eintraege = e; weiter = w; fehler = false } catch (e: CancellationException) { throw e } catch (e: Exception) { fehler = true } finally { laedt = false }
         }
     }
@@ -199,6 +214,22 @@ class Steuerung(private val app: AllTubeApp) {
         if (fernseher.stand.value != null) { spieler.detailsLaden(v); fernseher.naechstes(v, abMs ?: 0) } else spieler.spielen(v, liste, abMs)
     }
 
+    /** Eine Playlist ab [v]: beginnt sofort mit dem Geladenen, der Rest kommt nach. */
+    fun spielenAb(v: Video, stand: Listenstand, mischen: Boolean = false) {
+        val da = stand.eintraege.orEmpty().filterIsInstance<Video>()
+        spielen(v, if (mischen) listOf(v) + (da - v).shuffled() else da)
+        // Der Fernseher kennt keine Warteschlange
+        if (stand.weiter == null || fernseher.stand.value != null) return
+        val nr = spieler.listenNr
+        tun { val rest = stand.alles().filterIsInstance<Video>() - da.toSet(); spieler.nachreichen(nr, rest, mischen) }
+    }
+
+    fun allesSpeichern(stand: Listenstand) {
+        fun sichern() = stand.eintraege.orEmpty().filterIsInstance<Video>().filter { !it.live && !it.geplant && it.id !in offline.videos.value }.forEach { speichern(it, einstellungen.stufe) }
+        sichern()
+        if (stand.weiter != null) tun { stand.alles(); sichern() }
+    }
+
     /** Links, geteilter Text, Kurzbefehle und Benachrichtigungen. */
     fun oeffnen(i: Intent) {
         wert<Seite>(i.getStringExtra("seite"))?.let { return wechseln(Ziel.Fest(it)) }
@@ -246,6 +277,8 @@ class Steuerung(private val app: AllTubeApp) {
         einstellungen.stufe = stufe
         app.scope.launch { offline.speichern(v, stufe) }
     }
+    /** Eine schon fertige andere Fassung bleibt. */
+    fun ladenAbbrechen(o: OfflineVideo) { app.scope.launch { o.ersetzt?.let { offline.speichern(o.video, it) } ?: offline.loeschen(o.video.id) } }
     fun loeschen(v: Video) { app.scope.launch { offline.loeschen(v.id) } }
 
     fun bewerten(v: Video, b: Bewertung) = mitKonto {

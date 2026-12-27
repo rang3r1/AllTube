@@ -169,8 +169,14 @@ class Spieler(
         }
     }
 
+    /** Zählt die gestarteten Playlists; so landet Nachgereichtes nicht in einer anderen. */
+    var listenNr = 0
+        private set
+    fun nachreichen(nr: Int, rest: List<Video>, mischen: Boolean) { if (nr == listenNr) _schlange.value = _schlange.value.nachgereicht(rest, mischen) }
+
     /** [liste] wird zur Warteschlange, etwa eine Playlist. Ohne [abMs] geht es an der gemerkten Stelle weiter. */
     fun spielen(video: Video, liste: List<Video> = emptyList(), abMs: Long? = null) {
+        if (liste.isNotEmpty()) listenNr++
         val laeuftSchon = _stand.value?.let { it.video.id == video.id && it.fehler == null } == true
         _schlange.value = if (liste.isEmpty()) _schlange.value.zu(video) else Schlange(liste, liste.indexOfFirst { it.id == video.id }.coerceAtLeast(0))
         if (laeuftSchon) { abMs?.let { player.seekTo(it) }; abspielen(); return }
@@ -247,6 +253,7 @@ class Spieler(
         player.clearMediaItems()
         _stand.value = null
         _schlange.value = Schlange()
+        listenNr++
         _schlaf.value = null
     }
 

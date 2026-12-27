@@ -1,5 +1,6 @@
 package de.ranger.alltube.ui
 
+import androidx.annotation.StringRes
 import android.text.format.Formatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import de.ranger.alltube.offline.OfflineVideo
 import de.ranger.alltube.offline.Stufe
 import de.ranger.alltube.offline.dateien
 import de.ranger.alltube.quelle.Video
+import de.ranger.alltube.wiedergabe.Grund
 import de.ranger.alltube.wiedergabe.NichtSpielbar
 
 @Composable
@@ -53,7 +55,7 @@ fun OfflineVideo.standText(): String = "${stringResource(stufe.text)}, " + when 
 
 private sealed interface Angebot {
     data object Laedt : Angebot
-    data object Gesperrt : Angebot
+    class Gesperrt(@StringRes val text: Int) : Angebot
     class Da(val groessen: Map<Stufe, Long>) : Angebot
 }
 
@@ -68,8 +70,8 @@ fun OfflineBlatt(video: Video, s: Steuerung, zu: () -> Unit) {
             val a = s.wegwahl.finden(video.id, nurDirekt = true).antwort
             // Hat das Video weniger Auflösung, zeigen mehrere Stufen dasselbe: nur die unterste behalten
             val g = Stufe.entries.mapNotNull { st -> a.dateien(st)?.let { st to it } }.reversed().distinctBy { (_, f) -> f.map { it.itag } }.reversed()
-            if (g.isEmpty()) Angebot.Gesperrt else Angebot.Da(g.associate { (st, f) -> st to f.sumOf { it.bytes } })
-        } catch (e: NichtSpielbar) { Angebot.Gesperrt }
+            if (g.isEmpty()) Angebot.Gesperrt(R.string.offline_nicht_moeglich) else Angebot.Da(g.associate { (st, f) -> st to f.sumOf { it.bytes } })
+        } catch (e: NichtSpielbar) { Angebot.Gesperrt(if (e.grund == Grund.VIDEO) R.string.offline_nicht_moeglich else e.grund.text) }
     }
     ModalBottomSheet(zu) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
@@ -78,12 +80,12 @@ fun OfflineBlatt(video: Video, s: Steuerung, zu: () -> Unit) {
                 Text(da.standText(), Modifier.padding(horizontal = 24.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (da.stand == Ladestand.FEHLER) Zeile(Symbol.ERNEUT, stringResource(R.string.erneut)) { s.speichern(video, da.stufe); zu() }
                 val laeuft = da.stand == Ladestand.LAEDT || da.stand == Ladestand.WARTET
-                Zeile(Symbol.LOESCHEN, stringResource(if (laeuft) R.string.laden_abbrechen else R.string.offline_loeschen)) { s.loeschen(video); zu() }
+                Zeile(Symbol.LOESCHEN, stringResource(if (laeuft) R.string.laden_abbrechen else R.string.offline_loeschen)) { if (laeuft) s.ladenAbbrechen(da) else s.loeschen(video); zu() }
                 Text(stringResource(R.string.andere_qualitaet), Modifier.padding(start = 24.dp, top = 12.dp), style = MaterialTheme.typography.titleSmall)
             } else Text(stringResource(R.string.offline_speichern), Modifier.padding(horizontal = 24.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             when (val a = auswahl) {
                 Angebot.Laedt -> Text(stringResource(R.string.groessen_laden), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Angebot.Gesperrt -> Text(stringResource(R.string.offline_nicht_moeglich), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                is Angebot.Gesperrt -> Text(stringResource(a.text), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 is Angebot.Da -> a.groessen.forEach { (stufe, bytes) ->
                     val aktiv = da?.stufe == stufe
                     Zeile(if (aktiv) Symbol.HAKEN else if (stufe == Stufe.TON) Symbol.TON else Symbol.OFFLINE, stringResource(stufe.text), if (bytes > 0) groesse(bytes) else "", !aktiv) {
@@ -113,6 +115,6 @@ fun OfflineSeite(s: Steuerung) {
             val belegt = alle.values.sumOf { it.geladen }
             Text(stringResource(R.string.belegt, groesse(belegt), groesse(LocalContext.current.filesDir.usableSpace)), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        items(videos, key = { it.video.id }) { o -> Videokarte(o.video, s, zeile = true, zusatz = o.standText()) { s.spielen(o.video, videos.filter { it.stand == Ladestand.FERTIG || it === o }.map { it.video }) } }
+        items(videos, key = { it.video.id }) { o -> Videokarte(o.video, s, zeile = true, zusatz = o.standText()) { s.spielen(o.video, videos.filter { it.fertigeStufe != null || it === o }.map { it.video }) } }
     }
 }

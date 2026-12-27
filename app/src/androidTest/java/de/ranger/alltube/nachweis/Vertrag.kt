@@ -8,7 +8,11 @@ import de.ranger.alltube.quelle.Kanal
 import de.ranger.alltube.quelle.Kanalsortierung
 import de.ranger.alltube.quelle.Suchfilter
 import de.ranger.alltube.quelle.youtube.YtZugang
+import de.ranger.alltube.ui.Listenstand
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -48,7 +52,10 @@ class Vertrag {
         val kanal = d!!.kanalId!!
         pruefe("kanal") { q.kanal(kanal).size }
         pruefe("kanalangaben") { q.kanalangaben(kanal).let { it?.handle != null && it.beschreibung != null && it.links.isNotEmpty() && it.videos != null && it.beitritt != null } }
-        pruefe("kanal per Handle") { q.kanal("@tagesschau").size }
+        pruefe("handles") {
+            mapOf("@RickAstleyYT" to kanal, "@GOTO-" to "UCs_tLP3AiwYKwdUHpltJPuA", "@TEDx" to "UCsT0YIqwnpJCM-mx7-gSA4Q", "@pokémon" to "UCFctpiB_Hnlk3ejWfHqSm6Q", "@gibtsnichtxyz123987" to null)
+                .all { (h, id) -> q.kanalVon(h) == id }
+        }
         for (s in Kanalsortierung.entries) pruefe("kanalvideos $s") { q.kanalVideos(kanal, s).videos.size }
         pruefe("sortierungen verschieden") { Kanalsortierung.entries.map { s -> q.kanalVideos(kanal, s).videos.take(5).map { it.id } }.distinct().size == Kanalsortierung.entries.size }
         pruefe("kanalsuche") { q.kanalsuche(kanal, "never").eintraege.size }
@@ -57,6 +64,12 @@ class Vertrag {
             val namen = (suche.videos + q.kanalVideos(kanal, Kanalsortierung.NEUESTE).videos + q.kanalsuche(kanal, "never").videos + q.kanal(kanal).flatMap { it.liste.videos }).mapNotNull { it.kanal }.toSet()
             Log.i("AllTube", "VERTRAG|namen|$namen")
             "tagesschau" in namen && d.kanal in namen && namen.none { "•" in it || it in setOf("4K", "CC") }
+        }
+        // Alle Uploads des Kanals, über 400 Videos
+        pruefe("playlist vollständig") {
+            val l = withContext(Dispatchers.Main) { Listenstand(q, this) { q.playlist("UU" + kanal.drop(2)) }.run { neu(); while (laedt) delay(50); Log.i("AllTube", "VERTRAG|erste Seite|${eintraege?.size}"); alles() } }
+            Log.i("AllTube", "VERTRAG|alle Seiten|${l.size}")
+            l.size > 400
         }
         pruefe("neues von Kanälen") { q.neuesVon(listOf(Kanal(kanal, "Test"))).videos.count { de.ranger.alltube.quelle.alterInSekunden(it.zusatz) != null } }
         pruefe("ein Kanal lädt weiter") { q.weiter(q.neuesVon(listOf(Kanal(kanal, "Test")))).videos.size }

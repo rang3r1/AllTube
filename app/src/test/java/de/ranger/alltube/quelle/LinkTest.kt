@@ -10,6 +10,7 @@ class LinkTest {
         for (u in listOf("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://m.youtube.com/watch?app=desktop&v=dQw4w9WgXcQ", "Schau mal: https://youtu.be/dQw4w9WgXcQ?si=abc #x",
             "https://youtube.com/shorts/dQw4w9WgXcQ", "https://www.youtube.com/live/dQw4w9WgXcQ?feature=share", "https://www.youtube.com/embed/dQw4w9WgXcQ")) assertEquals(u, v, linkAus(u))
         assertEquals(Link.Zukanal("@name"), linkAus("https://www.youtube.com/@name/videos"))
+        assertEquals(Link.Zukanal("@pokémon"), linkAus("https://www.youtube.com/@pok%C3%A9mon"))
         assertEquals(Link.Zukanal("UC123"), linkAus("https://www.youtube.com/channel/UC123"))
         assertEquals(Link.Zuplaylist("PL1"), linkAus("https://www.youtube.com/playlist?list=PL1"))
     }

@@ -1,5 +1,7 @@
 package de.ranger.alltube.quelle
 
+import java.net.URLDecoder
+
 /** Was ein geteilter oder angetippter YouTube-Link meint. */
 sealed interface Link {
     data class Zuvideo(val id: String, val abMs: Long? = null) : Link
@@ -23,7 +25,7 @@ fun linkAus(text: String): Link? {
         erster in setOf("shorts", "live", "embed", "v") -> video(teile.getOrNull(1))
         erster == "playlist" -> werte["list"]?.let { Link.Zuplaylist(it) }
         erster == "channel" -> teile.getOrNull(1)?.let { Link.Zukanal(it) }
-        erster.startsWith("@") -> Link.Zukanal(erster)
+        erster.startsWith("@") -> Link.Zukanal(runCatching { URLDecoder.decode(erster, "UTF-8") }.getOrDefault(erster))
         else -> null
     }
 }

@@ -29,6 +29,14 @@ class SchlangeTest {
         assertEquals(drei, drei.mit(v("b"), true))
     }
 
+    @Test fun `Rest einer Playlist kommt hinten dran, gemischt nur unter das Kommende`() {
+        assertEquals("abcxy", drei.nachgereicht(listOf(v("b"), v("x"), v("y")), false).ids())
+        val g = drei.nachgereicht(listOf(v("x"), v("y")), true)
+        assertEquals("ab", g.ids().take(2))
+        assertEquals("abcxy", g.ids().toList().sorted().joinToString(""))
+        assertEquals(1, g.index)
+    }
+
     @Test fun `entfernen haelt das laufende fest`() {
         val s = drei.ohne(v("a"))
         assertEquals("b", s.videos[s.index].id)

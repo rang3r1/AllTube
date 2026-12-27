@@ -328,7 +328,13 @@ private fun Eigensuche(frage: String, s: Steuerung, zu: () -> Unit, setzen: (Str
                 when (x) { is Video -> Videokarte(x, s, zeile = true); is Kanal -> Kanalzeile(x, s); is Playlist -> Playlistzeile(x, s) }
             }
         }
-        if (sucht || treffer.isEmpty()) item(key = "stand") {
+        val gestoert = s.angemeldet == true && (fern.fehler || stand.fehler)
+        if (gestoert) item(key = "gestoert") {
+            Hinweis(stringResource(R.string.mediathek_gestoert), stringResource(R.string.erneut), Modifier.fillMaxWidth().padding(16.dp)) {
+                if (stand.fehler) stand.neu()
+                if (fern.fehler) if (fern.eintraege == null) fern.neu() else fern.mehr()
+            }
+        } else if (sucht || treffer.isEmpty()) item(key = "stand") {
             Text(stringResource(if (sucht) R.string.verlauf_laeuft else R.string.keine_treffer), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item(key = "youtube") { Zeile(Symbol.SUCHE, stringResource(R.string.auf_youtube, frage.trim())) { s.gehe(Ziel.Suchziel(frage.trim())) } }

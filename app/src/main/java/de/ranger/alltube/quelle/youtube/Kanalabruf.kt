@@ -2,21 +2,33 @@ package de.ranger.alltube.quelle.youtube
 
 import de.ranger.alltube.quelle.Kanalangaben
 import de.ranger.alltube.quelle.Kanallink
+import com.liskovsoft.youtubeapi.common.helpers.PostDataHelper
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLDecoder
+import java.net.URLEncoder
 
 /** Fragt YouTube wie ein Browser und ohne Konto; die Fernseh-Antwort von MediaServiceCore nennt nichts über den Kanal. */
-internal fun browse(koerper: String): JSONObject {
-    val c = (URL("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false").openConnection() as HttpURLConnection).apply {
+internal fun browse(koerper: String): JSONObject = frage("browse", koerper) ?: throw IOException("HTTP 404")
+
+/** Zu „@name“. Nicht über MediaServiceCore: Das findet manche Handles nicht. */
+internal fun kanalanfrage(handle: String): String =
+    PostDataHelper.createQueryWeb("\"url\":\"https://www.youtube.com/${URLEncoder.encode(handle, "UTF-8").replace("%40", "@")}\"")
+internal fun kanalIdAus(anfrage: String): String? = (finde(frage("navigation/resolve_url", anfrage), "browseId") as? String)?.takeIf { it.startsWith("UC") }
+
+/** Null bei 404. */
+private fun frage(pfad: String, koerper: String): JSONObject? {
+    val c = (URL("https://www.youtube.com/youtubei/v1/$pfad?prettyPrint=false").openConnection() as HttpURLConnection).apply {
         connectTimeout = 10_000; readTimeout = 15_000; doOutput = true
         setRequestProperty("Content-Type", "application/json")
         setRequestProperty("User-Agent", "Mozilla/5.0")
     }
     try {
         c.outputStream.use { it.write(koerper.toByteArray()) }
+        if (c.responseCode == 404) return null
         return JSONObject(c.inputStream.bufferedReader().use { it.readText() })
     } finally { c.disconnect() }
 }

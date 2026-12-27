@@ -180,6 +180,44 @@ class OfflineTest {
         assertFalse(File(tmp.root, "abc/bild").exists())
     }
 
+    @Test fun alteFassungBleibtBisDieNeueDaIst() = lauf {
+        val o = offline().apply { speichern(video, Stufe.P720); abarbeiten() }
+        stoerung = { MockResponse().setResponseCode(500) }
+        o.speichern(video, Stufe.TON)
+        assertArrayEquals("beim Warten", bild, o.dateien("abc")!!.first!!.readBytes())
+        o.abarbeiten()
+        assertEquals(Ladestand.FEHLER, o.stand().stand)
+        assertArrayEquals("nach dem Fehlschlag", bild, o.dateien("abc")!!.first!!.readBytes())
+        val neu = offline()
+        assertArrayEquals("nach dem Neustart", bild, neu.dateien("abc")!!.first!!.readBytes())
+        stoerung = { null }
+        neu.abarbeiten()
+        assertNull("jetzt nur noch Ton", neu.dateien("abc")!!.first)
+        assertEquals(listOf("info.json", "ton"), File(tmp.root, "abc").list()!!.sorted())
+    }
+
+    @Test fun zurueckZurAltenFassungBrauchtKeinNetz() = lauf {
+        val o = offline().apply { speichern(video, Stufe.TON); abarbeiten() }
+        stoerung = { teil(0, bild).throttleBody(1000, 50, TimeUnit.MILLISECONDS) }
+        o.speichern(video, Stufe.P720)
+        val lader = kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch { o.abarbeiten() }
+        while (o.stand().geladen == 0L) delay(10)
+        o.speichern(video, Stufe.TON)
+        lader.join()
+        assertEquals(Ladestand.FERTIG, o.stand().stand)
+        assertEquals(ton.size.toLong(), o.stand().gesamt)
+        assertArrayEquals(ton, o.dateien("abc")!!.second.readBytes())
+        assertEquals(listOf("info.json", "ton"), File(tmp.root, "abc").list()!!.sorted())
+    }
+
+    @Test fun neueQualitaetErsetztDieDateien() = lauf {
+        val o = offline().apply { speichern(video, Stufe.TON); abarbeiten() }
+        File(tmp.root, "abc/ton").writeBytes(ByteArray(3))
+        o.speichern(video, Stufe.P720); o.abarbeiten()
+        val (b, t) = o.dateien("abc")!!
+        assertArrayEquals(bild, b!!.readBytes()); assertArrayEquals(ton, t.readBytes())
+    }
+
     @Test fun kaputteAngabenFallenWeg() {
         assertNull(offlineAus("{"))
         assertNull(offlineAus("{\"id\":\"x\"}"))

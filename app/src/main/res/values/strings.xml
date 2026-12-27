@@ -53,6 +53,8 @@
     <string name="suchen_nach">Auf YouTube suchen</string>
     <string name="suche_leer">Gib oben ein, was du sehen möchtest.</string>
     <string name="keine_treffer">Keine Treffer. Versuche ein anderes Suchwort.</string>
+    <string name="kanal_unbekannt">Diesen Kanal gibt es nicht.</string>
+    <string name="mediathek_gestoert">YouTube antwortet nicht. Playlists und Verlauf aus deinem Konto können hier fehlen.</string>
     <string name="liste_fehler">YouTube antwortet nicht. Prüfe deine Internetverbindung.</string>
     <string name="liste_leer">YouTube liefert hier gerade nichts.</string>
     <string name="fehler_netz">Keine Verbindung zu YouTube. Prüfe dein Internet.</string>

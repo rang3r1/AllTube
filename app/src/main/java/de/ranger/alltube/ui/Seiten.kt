@@ -83,7 +83,7 @@ fun Bereichsliste(b: Bereich, s: Steuerung) = Eintragsliste(s.bereich(b), s, ohn
 @Composable
 fun OhneNetz(s: Steuerung, erneut: () -> Unit) {
     val alle by s.offline.videos.collectAsStateWithLifecycle()
-    val da = alle.values.filter { it.stand == Ladestand.FERTIG }.sortedByDescending { it.hinzu }
+    val da = alle.values.filter { it.fertigeStufe != null }.sortedByDescending { it.hinzu }
     if (s.netz() || da.isEmpty()) return Hinweis(stringResource(if (s.netz()) R.string.liste_fehler else R.string.kein_netz_leer), stringResource(R.string.erneut), aktion = erneut)
     LazyColumn(Modifier.fillMaxSize()) {
         item { Abschnittstitel(stringResource(R.string.kein_netz)) { TextButton(erneut) { Text(stringResource(R.string.erneut)) } } }
@@ -214,23 +214,22 @@ private fun Anheften(z: Ziel, s: Steuerung) {
     }
 }
 
-/** Ein Link nennt oft nur den Handle; die Kennung steht erst bei einem Video des Kanals. */
+/** Ein Link nennt oft nur den Handle. */
 @Composable
 fun Kanalseite(z: Ziel.Kanalziel, s: Steuerung) {
     if (!z.kanal.id.startsWith("@")) return Kanalinhalt(z, s)
     var versuch by remember { mutableIntStateOf(0) }
-    var fehler by remember { mutableStateOf(false) }
+    var fehler by remember { mutableStateOf<Int?>(null) }
     val k by produceState<Kanal?>(null, z.kanal.id, versuch) {
-        fehler = false
+        fehler = null
         try {
-            val d = s.quelle.kanal(z.kanal.id).firstNotNullOfOrNull { it.liste.videos.firstOrNull() }?.let { s.quelle.details(it.id) }
-            value = d?.kanalId?.let { Kanal(it, d.kanal.orEmpty(), d.kanalBild) }
-        } catch (e: CancellationException) { throw e } catch (_: Exception) {}
-        fehler = value == null
+            value = s.quelle.kanalVon(z.kanal.id)?.let { Kanal(it, "") }
+            if (value == null) fehler = R.string.kanal_unbekannt
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { fehler = R.string.liste_fehler }
     }
     k?.let { return Kanalinhalt(Ziel.Kanalziel(it), s) }
     Kopfzeile(z.kanal.name, s)
-    if (fehler) Hinweis(stringResource(R.string.liste_fehler), stringResource(R.string.erneut)) { versuch++ } else Laedt()
+    fehler?.let { Hinweis(stringResource(it), stringResource(R.string.erneut)) { versuch++ } } ?: Laedt()
 }
 
 @Composable
@@ -318,7 +317,7 @@ fun Playlistseite(z: Ziel.Playlistziel, s: Steuerung) {
             IconButton({ menue = true }) { Symbolbild(Symbol.MENU, stringResource(R.string.aktionen)) }
             DropdownMenu(menue, { menue = false }) {
                 DropdownMenuItem({ Text(stringResource(R.string.teilen)) }, { menue = false; s.teilen(p.titel, "https://www.youtube.com/playlist?list=${p.id}") })
-                DropdownMenuItem({ Text(stringResource(R.string.alles_offline)) }, { menue = false; stand.eintraege.orEmpty().filterIsInstance<Video>().filter { !it.live && !it.geplant && it.id !in s.offline.videos.value }.forEach { s.speichern(it, s.einstellungen.stufe) } })
+                DropdownMenuItem({ Text(stringResource(R.string.alles_offline)) }, { menue = false; s.allesSpeichern(stand) })
                 if (meine) {
                     DropdownMenuItem({ Text(stringResource(R.string.umbenennen)) }, { menue = false; umbenennen = true })
                     DropdownMenuItem({ Text(stringResource(R.string.loeschen)) }, { menue = false; loeschen = true })
@@ -327,11 +326,11 @@ fun Playlistseite(z: Ziel.Playlistziel, s: Steuerung) {
         }
     }
     val videos = stand.eintraege.orEmpty().filterIsInstance<Video>()
-    Eintragsliste(stand, s, zeile = true, alles = true, playlist = p, klick = { v, alle -> s.spielen(v, alle) }) {
+    Eintragsliste(stand, s, zeile = true, alles = true, playlist = p, klick = { v, _ -> s.spielenAb(v, stand) }) {
         if (videos.isNotEmpty()) item(key = "alle", span = volleBreite) {
             Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
-                Button({ s.spielen(videos.first(), videos) }) { Text(stringResource(R.string.alle_abspielen)) }
-                TextButton({ videos.shuffled().let { s.spielen(it.first(), it) } }) { Text(stringResource(R.string.mischen)) }
+                Button({ s.spielenAb(videos.first(), stand) }) { Text(stringResource(R.string.alle_abspielen)) }
+                TextButton({ s.spielenAb(videos.random(), stand, mischen = true) }) { Text(stringResource(R.string.mischen)) }
             }
         }
     }

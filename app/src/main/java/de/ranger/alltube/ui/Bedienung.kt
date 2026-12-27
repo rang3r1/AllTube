@@ -1,5 +1,6 @@
 package de.ranger.alltube.ui
 
+import androidx.annotation.StringRes
 import android.app.Activity
 import android.media.AudioManager
 import android.os.SystemClock
@@ -298,16 +299,17 @@ fun Spielfeld(w: Wiedergabe, s: Steuerung, vollbild: Boolean, klein: () -> Unit,
 
 private fun helligkeit(a: Activity?): Float = a?.window?.attributes?.screenBrightness?.takeIf { it >= 0 } ?: .5f
 
+val Grund.text @StringRes get() = when (this) {
+    Grund.NETZ -> R.string.fehler_netz
+    Grund.BOT -> R.string.fehler_bot
+    Grund.ALTER -> R.string.fehler_alter
+    Grund.VIDEO -> R.string.fehler_video
+}
+
 @Composable
 private fun Fehlerbild(fehler: NichtSpielbar, s: Steuerung) =
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-        val text = when (fehler.grund) {
-            Grund.NETZ -> R.string.fehler_netz
-            Grund.BOT -> R.string.fehler_bot
-            Grund.ALTER -> R.string.fehler_alter
-            Grund.VIDEO -> R.string.fehler_video
-        }
-        Text(stringResource(text), color = Color.White, textAlign = TextAlign.Center)
+        Text(stringResource(fehler.grund.text), color = Color.White, textAlign = TextAlign.Center)
         if (fehler.grund == Grund.VIDEO && fehler.text != null) Text(fehler.text, color = Color.White.copy(alpha = .75f), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = 2)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button({ s.spieler.erneut() }) { Text(stringResource(R.string.erneut)) }

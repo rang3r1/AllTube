@@ -53,6 +53,8 @@
     <string name="suchen_nach">Search YouTube</string>
     <string name="suche_leer">Type what you want to watch.</string>
     <string name="keine_treffer">No results. Try another search.</string>
+    <string name="kanal_unbekannt">This channel does not exist.</string>
+    <string name="mediathek_gestoert">YouTube is not responding. Playlists and history from your account may be missing here.</string>
     <string name="liste_fehler">YouTube is not responding. Check your internet connection.</string>
     <string name="liste_leer">YouTube has nothing here right now.</string>
     <string name="fehler_netz">No connection to YouTube. Check your internet.</string>
