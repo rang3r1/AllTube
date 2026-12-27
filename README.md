@@ -19,6 +19,7 @@ JDK 17. `:app:assembleRelease` baut verkleinert für arm64 und signiert mit dem 
 ## Prüfen
 
 - `scripts/live.sh Vertrag VERTRAG`: fragt YouTube auf dem angeschlossenen Gerät ab, nur lesend. Vor jeder Veröffentlichung.
+- `scripts/live.sh Stoerung STOERUNG` und `Spielprobe PROBE`: YouTube-Ausfall und Player-Verhalten. Ebenso vor jeder Veröffentlichung.
 - `scripts/live.sh DirektMessung MESSUNG`, `SabrMessung`, `LiveMessung`: spielen Videos und messen Abbrüche.
 
 ## SmartTube-Stand übernehmen

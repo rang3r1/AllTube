@@ -504,7 +504,7 @@ fun MiniPlayer(w: Wiedergabe?, tv: TvStand?, s: Steuerung) {
             Text(v.titel, style = MaterialTheme.typography.titleSmall, maxLines = if (tv == null) 2 else 1, overflow = TextOverflow.Ellipsis)
             if (tv != null) Text(tv.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
-        IconButton({ if (tv != null) { if (spielt) s.fernseher.pause() else s.fernseher.abspielen() } else if (spielt) s.spieler.player.pause() else s.spieler.player.play() }) {
+        IconButton({ if (tv != null) { if (spielt) s.fernseher.pause() else s.fernseher.abspielen() } else if (spielt) s.spieler.player.pause() else s.spieler.abspielen() }) {
             Symbolbild(if (spielt) Symbol.PAUSE else Symbol.SPIELEN, stringResource(if (spielt) R.string.pause else R.string.abspielen))
         }
         IconButton({ if (tv != null) s.fernseher.trennen(); s.spieler.schliessen() }) { Symbolbild(Symbol.SCHLIESSEN, stringResource(R.string.schliessen)) }

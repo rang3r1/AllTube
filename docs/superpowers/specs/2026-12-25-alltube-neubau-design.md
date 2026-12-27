@@ -1,6 +1,6 @@
 # AllTube 2: Neubau als eigenständige App
 
-Stand: 27.12.2026, Version 2.7.1 · Beschreibt die App, wie sie gebaut ist; was fehlt, steht in Abschnitt 9
+Stand: 27.12.2026, Version 2.7.2 · Beschreibt die App, wie sie gebaut ist; was fehlt, steht in Abschnitt 9
 
 ## 1. Ziel
 
@@ -322,6 +322,8 @@ Ticketvorlage: Was der Nutzer danach kann · Abnahmekriterien · Tests je Naht �
 | `Fernseher` gegen lokalen Testserver | Protokoll, Abbruch | Eigenheiten echter Geräte |
 | `GrenzeTest` | keine MediaServiceCore-Typen außerhalb von `quelle/youtube` | |
 | `scripts/live.sh Vertrag VERTRAG` am Gerät | Antworten von YouTube, nur lesend | Oberfläche |
+| `scripts/live.sh Stoerung STOERUNG` am Gerät | Bei HTTP 500 scheitert jeder Abruf, statt leer zu wirken (`HttpWaechter`; MediaServiceCore meldet nur `null`) | halb geladene Listen |
+| `scripts/live.sh Spielprobe PROBE` am Gerät | Pause beim Laden und Neustart nach dem Ende am echten Player | Oberfläche |
 
 **Oberflächentests gibt es nicht.** Seiten werden im Emulator von Hand durchgespielt, hell, dunkel und mit großer Schrift.
 Gradle und Emulator laufen nicht gleichzeitig; der Emulator wird mit den Schwesterprojekten geteilt.
@@ -332,7 +334,10 @@ Gradle und Emulator laufen nicht gleichzeitig; der Emulator wird mit den Schwest
 |---|---|
 | Wiedergabe am Fernseher ist nur gegen einen Testserver geprüft | Probe an einem echten Fernseher (#17) |
 | Zoom, addierte Sprünge, Hochziehen des Mini-Players und das Nachladen von Bildern sind nur im Emulator geprüft | auf dem Handy ausprobieren |
-| MediaServiceCore meldet HTTP-Fehler als `null`: Listen wirken dann leer, und abgelehnte Kontoaktionen gelten als geglückt | in `quelle/youtube` eine Stelle schaffen, die den HTTP-Status kennt |
+| Manche Kanal-Links mit Handle öffnen nicht (`@RickAstleyYT`, `@TEDx`), andere führen zum falschen Kanal (`@GOTO-`) | Handle in `quelle/youtube` selbst auflösen statt über MediaServiceCore und das erste Video |
+| „Alle abspielen“ und „Alle offline speichern“ nehmen nur den geladenen Teil einer Playlist | vorher zu Ende laden |
+| Ein Qualitätswechsel löscht das Offline-Video, bevor das neue da ist | erst nach dem Laden ersetzen |
+| Falsche Texte: Offline ohne Netz heißt „gibt dieses Video nicht frei“, Mediathek-Suche ohne Kontoverlauf „Keine Treffer“ | Fehlerart anzeigen |
 | Tablet und TalkBack sind nicht geprüft | einmal durchspielen (#18) |
 | Übersetzte Untertitel lehnt YouTube oft ab | im Alltag beobachten (`docs/adr/0003-sprache.md`) |
 

@@ -164,7 +164,7 @@ class Spieler(
         runCatching {
             netz.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 // Kurz warten: Direkt nach dem Verbinden scheitern Anfragen oft noch
-                override fun onAvailable(network: Network) { scope.launch { delay(1_500); if (_stand.value?.fehler?.grund == Grund.NETZ) erneut() } }
+                override fun onAvailable(network: Network) { scope.launch { delay(1_500); if (_stand.value?.fehler?.grund == Grund.NETZ) nochmal() } }
             })
         }
     }
@@ -173,7 +173,7 @@ class Spieler(
     fun spielen(video: Video, liste: List<Video> = emptyList(), abMs: Long? = null) {
         val laeuftSchon = _stand.value?.let { it.video.id == video.id && it.fehler == null } == true
         _schlange.value = if (liste.isEmpty()) _schlange.value.zu(video) else Schlange(liste, liste.indexOfFirst { it.id == video.id }.coerceAtLeast(0))
-        if (laeuftSchon) { abMs?.let { player.seekTo(it) }; player.play(); return }
+        if (laeuftSchon) { abMs?.let { player.seekTo(it) }; abspielen(); return }
         neu(video, abMs)
     }
 
@@ -192,6 +192,8 @@ class Spieler(
         _uebersprungen.value = null
         detailsLaden(video)
         starten(video, abMs ?: verlauf.stelle(video.id))
+        // Nur hier: Wer beim Laden pausiert, will nach dem Laden, einem Wegwechsel oder der Netzrückkehr keinen Ton
+        player.playWhenReady = true
     }
 
     private var detailsVon: String? = null
@@ -226,10 +228,14 @@ class Spieler(
     fun zurueck() { val v = _schlange.value.voriges; if (v == null || player.currentPosition > 5_000) player.seekTo(0) else spielen(v) }
 
     /** Nach einer Fehlermeldung an derselben Stelle noch einmal, wieder über alle Wege. */
-    fun erneut() {
+    fun erneut() { nochmal(); player.playWhenReady = true }
+    private fun nochmal() {
         gescheitert.clear()
         _stand.value?.let { if (_details.value == null) detailsLaden(it.video); starten(it.video, ab) }
     }
+
+    /** Nach dem Ende von vorn. */
+    fun abspielen() { if (player.playbackState == Player.STATE_ENDED) player.seekTo(0); player.play() }
 
     fun schliessen() {
         sehzeitSichern()
@@ -327,7 +333,6 @@ class Spieler(
         player.setMediaSource(quelle, position)
         player.setPlaybackSpeed(if (_stand.value?.video?.live == true) 1f else einstellungen.tempo / 100f)
         player.prepare()
-        player.play()
     }
 
     private fun takt() {

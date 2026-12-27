@@ -263,7 +263,7 @@ class Steuerung(private val app: AllTubeApp) {
         if (neu) meldungenErlauben()
         einstellungen.lieblingUmschalten(k)
         listen.remove("lieblinge")
-        if (neu && angemeldet == true && aboKanaele?.none { it.id == k.id } == true) abonnieren(k, true)
+        if (neu && angemeldet == true && !aktionen.abonniert(k.id)) abonnieren(k, true)
     }
 
     fun glocke(g: Glocke) = tun {

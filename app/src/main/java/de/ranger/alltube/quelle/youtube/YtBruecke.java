@@ -39,6 +39,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import io.reactivex.Observable;
+
 /**
  * Java, weil AppClient und weitere Bausteine in Kotlin {@code internal} sind; Java sieht sie trotzdem.
  * Blockiert und ist nicht threadsicher: nur über {@code YtZugang} aufrufen.
@@ -48,20 +50,23 @@ final class YtBruecke {
 
     static List<MediaGroup> bereich(Bereich b) {
         ContentService c = YouTubeServiceManager.instance().getContentService();
-        List<MediaGroup> leer = Collections.emptyList();
         switch (b) {
-            case GAMING: return c.getGamingObserve().blockingFirst(leer);
-            case LIVE: return c.getLiveObserve().blockingFirst(leer);
-            case NACHRICHTEN: return c.getNewsObserve().blockingFirst(leer);
-            case SPORT: return c.getSportsObserve().blockingFirst(leer);
-            default: return c.getHomeObserve().blockingFirst(leer);
+            case GAMING: return alle(c.getGamingObserve());
+            case LIVE: return alle(c.getLiveObserve());
+            case NACHRICHTEN: return alle(c.getNewsObserve());
+            case SPORT: return alle(c.getSportsObserve());
+            // Nur die erste Teilantwort: Die übrigen Reihen sind die Themen, siehe startreihen
+            default: return c.getHomeObserve().blockingFirst(Collections.emptyList());
         }
     }
 
-    /** Alle Reihen der Startseite mit Namen; MediaServiceCore lädt dafür die Folgeseiten nach. */
-    static List<MediaGroup> startreihen() {
+    /** Alle Reihen der Startseite mit Namen. */
+    static List<MediaGroup> startreihen() { return alle(YouTubeServiceManager.instance().getContentService().getHomeObserve()); }
+
+    /** MediaServiceCore lädt die Folgeseiten nach und liefert die Reihen in mehreren Teilantworten. */
+    private static List<MediaGroup> alle(Observable<List<MediaGroup>> teile) {
         List<MediaGroup> alle = new ArrayList<>();
-        YouTubeServiceManager.instance().getContentService().getHomeObserve().blockingForEach(alle::addAll);
+        teile.blockingForEach(alle::addAll);
         return alle;
     }
 

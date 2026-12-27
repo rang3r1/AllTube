@@ -58,13 +58,20 @@ import java.util.Base64
  */
 object YtZugang : Videoquelle {
     private val mutex = Mutex()
+    private val waechter by lazy { HttpWaechter().einhaengen() }
     private val anmeldung get() = YouTubeSignInService.instance()
     private val dienste get() = YouTubeServiceManager.instance()
 
-    internal suspend fun <T> aufruf(block: () -> T): T = withContext(Dispatchers.IO) { mutex.withLock { block() } }
+    internal suspend fun <T> aufruf(block: () -> T): T = withContext(Dispatchers.IO) { mutex.withLock { waechter.fehler = null; block() } }
     /** Mit aufgefrischter Anmeldung; ohne sie liefert YouTube leere Listen statt eines Fehlers. */
     private suspend fun <T> imKonto(block: () -> T): T = aufruf { konten0(); anmeldung.checkAuth(); block() }
-    private suspend fun <T> daneben(block: () -> T): T = withContext(Dispatchers.IO) { block() }
+    private suspend fun <T> daneben(block: () -> T): T = withContext(Dispatchers.IO) { waechter; block() }
+    /** Lehnt YouTube ab, erfährt es der Aufrufer. */
+    private suspend fun aktion(block: () -> Unit) = imKonto { block(); abgelehnt() }
+    private fun abgelehnt() { waechter.fehler?.let { throw IOException(it) } }
+    /** Leer nach einem Fehler heißt gestört, nicht „nichts da“. Bei Abos zählt jeder Fehler: MediaServiceCore springt dort mit einer alten Kopie ein. */
+    private fun <T> List<T>.oderFehler() = also { if (it.isEmpty()) abgelehnt() }
+    private fun Liste.oderFehler() = also { it.eintraege.oderFehler() }
 
     override suspend fun laden(client: String, id: String): Antwort? = aufruf { YtBruecke.laden(client, id) }
 
@@ -82,20 +89,21 @@ object YtZugang : Videoquelle {
         val w = l.weiter as? Weiter ?: return Liste(emptyList())
         return aufruf {
             val neu = dienste.contentService.continueGroup(w.gruppen.first())
+            if (neu == null) abgelehnt()
             val rest = w.gruppen.drop(1) + listOfNotNull(neu?.takeIf { it.nextPageKey != null })
             Liste(neu?.mediaItems.orEmpty().mapNotNull { it?.eintrag() }, rest.ifEmpty { null }?.let(::Weiter))
         }
     }
 
-    override suspend fun bereich(b: Bereich) = imKonto { liste(YtBruecke.bereich(b)) }
+    override suspend fun bereich(b: Bereich) = imKonto { liste(YtBruecke.bereich(b)).oderFehler() }
     // Die erste Reihe ist „Empfohlen“ und steckt schon in „Für dich“
     override suspend fun themen() = imKonto {
-        YtBruecke.startreihen().drop(1).filter { !it.title.isNullOrBlank() }.map { Reiter(themenname(it.title), liste(listOf(it))) }.filter { it.liste.videos.isNotEmpty() }.distinctBy { it.titel }
+        YtBruecke.startreihen().oderFehler().drop(1).filter { !it.title.isNullOrBlank() }.map { Reiter(themenname(it.title), liste(listOf(it))) }.filter { it.liste.videos.isNotEmpty() }.distinctBy { it.titel }
     }
     override suspend fun suche(text: String, filter: Suchfilter) = suche(text, filter.alsParams())
-    suspend fun suche(text: String, params: String?): Liste = aufruf { liste(YtBruecke.suche(text, params)) }
+    suspend fun suche(text: String, params: String?): Liste = aufruf { liste(YtBruecke.suche(text, params)).oderFehler() }
     override suspend fun suchvorschlaege(text: String): List<String> = daneben { dienste.contentService.getSearchTags(text).orEmpty().filterNotNull() }
-    override suspend fun abos() = imKonto { liste(listOf(dienste.contentService.subscriptions)) }
+    override suspend fun abos() = imKonto { liste(listOf(dienste.contentService.subscriptions)).also { abgelehnt() } }
     /**
      * Nicht über YouTubes RSS-Feed: Der antwortet meist mit 503 (ADR 0004). Ein einzelner Kanal lädt weiter nach, mehrere enden bei 15 Videos je Kanal.
      * shortcut: zwei Abrufe je Kanal nacheinander, bei sehr vielen Lieblingen ohne Konto langsam.
@@ -111,9 +119,9 @@ object YtZugang : Videoquelle {
         if (je.isNotEmpty() && je.all { it.isFailure }) je.first().getOrThrow()
         return Liste(nachAlter(je.mapNotNull { it.getOrNull() }))
     }
-    override suspend fun verlauf() = imKonto { liste(listOf(dienste.contentService.history)) }
-    override suspend fun playlist(id: String) = imKonto { liste(YtBruecke.kanal("VL$id")) }
-    override suspend fun kanalsuche(id: String, text: String) = aufruf { liste(listOf(dienste.contentService.getChannelSearch(id, text))) }
+    override suspend fun verlauf() = imKonto { liste(listOf(dienste.contentService.history)).oderFehler() }
+    override suspend fun playlist(id: String) = imKonto { liste(YtBruecke.kanal("VL$id")).oderFehler() }
+    override suspend fun kanalsuche(id: String, text: String) = aufruf { liste(listOf(dienste.contentService.getChannelSearch(id, jsonText(text)))).oderFehler() }
 
     override suspend fun playlists(): List<Playlist> = imKonto {
         var g: MediaGroup? = YtBruecke.playlists()
@@ -123,17 +131,17 @@ object YtZugang : Videoquelle {
             alle += g?.mediaItems.orEmpty().mapNotNull { it?.eintrag() as? Playlist }
             g = g?.takeIf { it.nextPageKey != null }?.let { dienste.contentService.continueGroup(it) }
         }
-        alle.distinctBy { it.id }
+        alle.distinctBy { it.id }.oderFehler()
     }
 
     override suspend fun kanaele(): List<Kanal> = imKonto {
         dienste.contentService.subscribedChannelsByNewContent?.mediaItems.orEmpty().filterNotNull().mapNotNull { m ->
             YtBruecke.kanalId(m)?.let { Kanal(it, m.title.orEmpty(), m.cardImageUrl, neu = m.hasNewContent()) }
-        }.distinctBy { it.id }
+        }.distinctBy { it.id }.also { abgelehnt() }
     }
 
     override suspend fun kanal(id: String): List<Reiter> = aufruf {
-        YtBruecke.kanal(id).filterNotNull().filter { !it.isEmpty }.map { Reiter(it.title.orEmpty(), liste(listOf(it))) }.filter { it.liste.eintraege.isNotEmpty() }
+        YtBruecke.kanal(id).oderFehler().filterNotNull().filter { !it.isEmpty }.map { Reiter(it.title.orEmpty(), liste(listOf(it))) }.filter { it.liste.eintraege.isNotEmpty() }
     }
 
     override suspend fun kanalangaben(id: String): Kanalangaben? {
@@ -145,7 +153,7 @@ object YtZugang : Videoquelle {
 
     override suspend fun kanalVideos(id: String, sortierung: Kanalsortierung): Liste {
         // YouTube nennt die Sortierungen nur übersetzt; die Reihenfolge neueste, beliebt, älteste ist fest
-        val sortiert = aufruf { YtBruecke.sortierungen(id).getOrNull(sortierung.ordinal)?.let { liste(listOf(dienste.contentService.continueGroup(it))) } }
+        val sortiert = aufruf { YtBruecke.sortierungen(id).getOrNull(sortierung.ordinal)?.let { liste(listOf(dienste.contentService.continueGroup(it))).oderFehler() } }
         // Kanäle mit wenigen Videos haben keine Sortierung
         return sortiert ?: kanal(id).firstOrNull { r -> r.liste.videos.any { !it.short } }?.liste ?: Liste(emptyList())
     }
@@ -155,7 +163,7 @@ object YtZugang : Videoquelle {
         videoId?.let { v ->
             val bild = cardImageUrl ?: "https://i.ytimg.com/vi/$v/mqdefault.jpg"
             return Video(
-                v, title.orEmpty(), unterzeile, maxOf(0, durationMs), bild, isLive, author?.substringBefore(" • @")?.ifEmpty { null }, channelId?.takeIf { it.startsWith("UC") },
+                v, title.orEmpty(), unterzeile, maxOf(0, durationMs), bild, isLive, kanalname(author, unterzeile), channelId?.takeIf { it.startsWith("UC") },
                 percentWatched.coerceIn(0, 100), isShorts, isUpcoming, feedbackToken,
             )
         }
@@ -203,19 +211,19 @@ object YtZugang : Videoquelle {
 
     // Aktionen im Konto
 
-    override suspend fun bewerten(id: String, b: Bewertung) = imKonto { YtBruecke.bewerten(id, b) }
-    override suspend fun abonnieren(kanalId: String, an: Boolean) = imKonto { YtBruecke.abonnieren(kanalId, an) }
-    override suspend fun glocke(g: Glocke) = imKonto { dienste.notificationsService.setNotificationState(g.schluessel as NotificationState) }
+    override suspend fun bewerten(id: String, b: Bewertung) = aktion { YtBruecke.bewerten(id, b) }
+    override suspend fun abonnieren(kanalId: String, an: Boolean) = aktion { YtBruecke.abonnieren(kanalId, an) }
+    override suspend fun glocke(g: Glocke) = aktion { dienste.notificationsService.setNotificationState(g.schluessel as NotificationState) }
     override suspend fun position(id: String, sekunden: Float) = imKonto { if (anmeldung.isSigned) dienste.mediaItemService.updateHistoryPosition(id, sekunden) }
-    override suspend fun keinInteresse(schluessel: String) = imKonto { dienste.mediaItemService.markAsNotInterested(schluessel) }
-    override suspend fun verlaufLeeren() = imKonto { dienste.contentService.clearHistory() }
+    override suspend fun keinInteresse(schluessel: String) = aktion { dienste.mediaItemService.markAsNotInterested(schluessel) }
+    override suspend fun verlaufLeeren() = aktion { dienste.contentService.clearHistory() }
     override suspend fun playlistwahl(videoId: String) = imKonto {
-        YtBruecke.playlistwahl(videoId).filter { it?.playlistId != null }.map { Playlistwahl(it.playlistId, it.title.orEmpty(), it.isSelected) }
+        YtBruecke.playlistwahl(videoId).oderFehler().filter { it?.playlistId != null }.map { Playlistwahl(it.playlistId, it.title.orEmpty(), it.isSelected) }
     }
-    override suspend fun inPlaylist(playlistId: String, videoId: String, drin: Boolean) = imKonto { YtBruecke.inPlaylist(playlistId, videoId, drin) }
-    override suspend fun playlistAnlegen(name: String, videoId: String?) = imKonto { YtBruecke.playlistAnlegen(jsonText(name), videoId) }
-    override suspend fun playlistUmbenennen(id: String, name: String) = imKonto { YtBruecke.playlistUmbenennen(id, jsonText(name)) }
-    override suspend fun playlistLoeschen(id: String) = imKonto { YtBruecke.playlistLoeschen(id) }
+    override suspend fun inPlaylist(playlistId: String, videoId: String, drin: Boolean) = aktion { YtBruecke.inPlaylist(playlistId, videoId, drin) }
+    override suspend fun playlistAnlegen(name: String, videoId: String?) = aktion { YtBruecke.playlistAnlegen(jsonText(name), videoId) }
+    override suspend fun playlistUmbenennen(id: String, name: String) = aktion { YtBruecke.playlistUmbenennen(id, jsonText(name)) }
+    override suspend fun playlistLoeschen(id: String) = aktion { YtBruecke.playlistLoeschen(id) }
 
     // Konto
 
@@ -252,6 +260,13 @@ object YtZugang : Videoquelle {
         throw IOException("Gerätecode nicht freigegeben")
     }.flowOn(Dispatchers.IO)
 }
+
+/**
+ * MediaServiceCore nennt als Autor je nach Liste „Kanal • @handle“, ein Abzeichen wie „4K“ oder die ganze Unterzeile. Diese lautet
+ * „Kanal • Aufrufe • Alter“, auf Kanalseiten ohne Kanal. Lieber kein Name als ein falscher: Die Videoseite trägt ihn nach.
+ */
+internal fun kanalname(autor: String?, unterzeile: String): String? =
+    (if (autor != null && " • @" in autor) autor.substringBefore(" • @") else unterzeile.split(" • ").takeIf { it.size > 2 }?.first())?.trim()?.ifEmpty { null }
 
 /** isEmpty heißt in MediaServiceCore „ohne Antworten“, nicht „ohne Inhalt“. Ohne ID kommt nur der Elternkommentar, der seinen Antworten voransteht. */
 internal fun kommentareAus(g: CommentGroup) = Kommentare(g.comments.orEmpty().filterNotNull().filter { it.id != null }.map {

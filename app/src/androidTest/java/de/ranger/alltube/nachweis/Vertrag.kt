@@ -3,6 +3,7 @@ package de.ranger.alltube.nachweis
 import android.util.Log
 import de.ranger.alltube.quelle.Abschnittsart
 import de.ranger.alltube.quelle.Bereich
+import de.ranger.alltube.quelle.Bewertung
 import de.ranger.alltube.quelle.Kanal
 import de.ranger.alltube.quelle.Kanalsortierung
 import de.ranger.alltube.quelle.Suchfilter
@@ -27,6 +28,8 @@ class Vertrag {
         }
         val konto = q.angemeldet()
         for (b in Bereich.entries) if (konto || b != Bereich.FUER_DICH) pruefe("bereich $b") { q.bereich(b).eintraege.size }
+        // Die erste Teilantwort allein bringt höchstens vier Reihen
+        pruefe("gaming vollständig") { q.bereich(Bereich.GAMING).eintraege.size > 120 }
         val suche = q.suche("tagesschau", Suchfilter())
         pruefe("suche") { suche.videos.size }
         pruefe("suche weiter") { (q.weiter(suche).eintraege.map { it.id } - suche.eintraege.map { it.id }.toSet()).size }
@@ -49,6 +52,12 @@ class Vertrag {
         for (s in Kanalsortierung.entries) pruefe("kanalvideos $s") { q.kanalVideos(kanal, s).videos.size }
         pruefe("sortierungen verschieden") { Kanalsortierung.entries.map { s -> q.kanalVideos(kanal, s).videos.take(5).map { it.id } }.distinct().size == Kanalsortierung.entries.size }
         pruefe("kanalsuche") { q.kanalsuche(kanal, "never").eintraege.size }
+        pruefe("kanalsuche mit Anführungszeichen") { q.kanalsuche(kanal, "\"never gonna\"").eintraege.size }
+        pruefe("kanalnamen") {
+            val namen = (suche.videos + q.kanalVideos(kanal, Kanalsortierung.NEUESTE).videos + q.kanalsuche(kanal, "never").videos + q.kanal(kanal).flatMap { it.liste.videos }).mapNotNull { it.kanal }.toSet()
+            Log.i("AllTube", "VERTRAG|namen|$namen")
+            "tagesschau" in namen && d.kanal in namen && namen.none { "•" in it || it in setOf("4K", "CC") }
+        }
         pruefe("neues von Kanälen") { q.neuesVon(listOf(Kanal(kanal, "Test"))).videos.count { de.ranger.alltube.quelle.alterInSekunden(it.zusatz) != null } }
         pruefe("ein Kanal lädt weiter") { q.weiter(q.neuesVon(listOf(Kanal(kanal, "Test")))).videos.size }
         if (konto) {
@@ -57,6 +66,8 @@ class Vertrag {
             pruefe("verlauf") { q.verlauf().eintraege.size }
             pruefe("playlists") { q.playlists().size }
             pruefe("konten") { q.konten().size }
+            // Das Video gibt es nicht, am Konto ändert sich nichts
+            pruefe("abgelehnte Bewertung ist ein Fehler") { runCatching { q.bewerten("gibtsnicht!", Bewertung.MAG) }.isFailure }
             pruefe("playlistwahl") { q.playlistwahl("dQw4w9WgXcQ").size }
         }
         assertTrue("Fehlt: $fehlt", fehlt.isEmpty())

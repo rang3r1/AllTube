@@ -16,8 +16,8 @@ android {
         applicationId = "de.ranger.alltube"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20701
-        versionName = "2.7.1"
+        versionCode = 20702
+        versionName = "2.7.2"
         missingDimensionStrategy("default", "ststable")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

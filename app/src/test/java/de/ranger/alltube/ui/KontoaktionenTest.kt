@@ -87,4 +87,18 @@ class KontoaktionenTest {
         aktionen.abonnieren(k, true)
         assertEquals(listOf(k), aktionen.aboKanaele)
     }
+
+    /** Solange die Abos nicht geladen sind, wurde ein neuer Liebling sonst nie abonniert. */
+    @Test fun ohneGeladeneAbosGiltEinKanalAlsNichtAbonniert() {
+        assertFalse(aktionen.abonniert("K"))
+        aktionen.aboKanaele = listOf(k)
+        assertTrue(aktionen.abonniert("K"))
+        assertFalse(aktionen.abonniert("X"))
+    }
+
+    @Test fun abgelehntesAboLaesstEinBestehendesStehen() {
+        details = details.copy(abonniert = true)
+        abgelehnt { aktionen.abonnieren(k, true) }
+        assertTrue(details.abonniert)
+    }
 }
