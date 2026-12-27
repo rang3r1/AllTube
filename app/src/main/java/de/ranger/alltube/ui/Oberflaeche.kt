@@ -81,6 +81,9 @@ fun AllTubeOberflaeche(s: Steuerung, kleinesFenster: Boolean, klein: () -> Unit)
     val w by s.spieler.stand.collectAsStateWithLifecycle()
     val tv by s.fernseher.stand.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { s.kontoPruefen(); s.updates.pruefen() }
+    val tvFehler by s.fernseher.fehler.collectAsStateWithLifecycle()
+    LaunchedEffect(tvFehler) { if (tvFehler) { s.hinweis(R.string.tv_getrennt); s.fernseher.fehlerGezeigt() } }
+    LaunchedEffect(tv == null) { if (tv == null) s.spieler.detailsPassend() }
     BildschirmAn(s.spieler.player)
     val fokus = LocalFocusManager.current
     LaunchedEffect(s.gross) { if (s.gross) fokus.clearFocus() }

@@ -62,8 +62,14 @@ internal fun ereignisse(ein: BufferedReader, je: (Long, String, JSONArray) -> Un
  * Fernbedienung für YouTube auf dem Fernseher über das Lounge-Protokoll, wie „Mit TV-Code verbinden“ in der YouTube-App.
  * Gespeichert wird nur die Kennung des Bildschirms; den Zugang holt jede Sitzung frisch.
  */
-class Fernseher(private val context: Context, private val prefs: SharedPreferences, private val scope: CoroutineScope) {
-    private class Sitzung(val adresse: HttpUrl) {
+class Fernseher(
+    private val context: Context, private val prefs: SharedPreferences, private val scope: CoroutineScope,
+    private val api: String = API, private val suche: (Context) -> List<Fernsehsuche.Tv> = Fernsehsuche::find,
+) {
+    /** Was zuletzt gewünscht wurde. [erfuellen] gleicht den Fernseher daran an; so gewinnt immer der letzte Wunsch, auch beim Verbinden. */
+    private class Wunsch(val tv: Tv, val video: Video, val abMs: Long)
+
+    private class Sitzung(val tv: String, val adresse: HttpUrl) {
         @Volatile var sid: String? = null
         @Volatile var gsession: String? = null
         @Volatile var gelesen = 0L
@@ -75,6 +81,9 @@ class Fernseher(private val context: Context, private val prefs: SharedPreferenc
     private val http = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build()
     private val mutex = Mutex()
     @Volatile private var sitzung: Sitzung? = null
+    /** Null heißt getrennt. */
+    @Volatile private var wunsch: Wunsch? = null
+    private var erfuellt: Wunsch? = null
     @Volatile private var gesendetUm = 0L
 
     private val _stand = MutableStateFlow<TvStand?>(null)
@@ -84,13 +93,14 @@ class Fernseher(private val context: Context, private val prefs: SharedPreferenc
     val bekannte: StateFlow<List<Tv>> = _bekannte
     private val _fehler = MutableStateFlow(false)
     val fehler: StateFlow<Boolean> = _fehler
+    fun fehlerGezeigt() { _fehler.value = false }
 
     /** Geräte im WLAN, dauert rund drei Sekunden. */
-    suspend fun suchen(): List<Tv> = withContext(Dispatchers.IO) { runCatching { Fernsehsuche.find(context) }.getOrDefault(emptyList()).map { Tv(it.name, null, it) }.distinctBy { it.name } }
+    suspend fun suchen(): List<Tv> = withContext(Dispatchers.IO) { runCatching { suche(context) }.getOrDefault(emptyList()).map { Tv(it.name, null, it) }.distinctBy { it.name } }
 
     /** Mit dem Code aus den YouTube-Einstellungen des Fernsehers; wirft bei falschem Code. */
     suspend fun koppeln(code: String): Tv = withContext(Dispatchers.IO) {
-        val s = JSONObject(senden("${API}pairing/get_screen", FormBody.Builder().add("pairing_code", code.filter(Char::isDigit)).build())).getJSONObject("screen")
+        val s = JSONObject(senden("${api}pairing/get_screen", FormBody.Builder().add("pairing_code", code.filter(Char::isDigit)).build())).getJSONObject("screen")
         Tv(s.optString("name", "TV"), s.getString("screenId")).also(::merken)
     }
 
@@ -101,26 +111,44 @@ class Fernseher(private val context: Context, private val prefs: SharedPreferenc
     fun spielen(tv: Tv, video: Video, abMs: Long) {
         _fehler.value = false
         _stand.value = TvStand(tv.name, video, video.id, positionMs = abMs, dauerMs = video.dauerMs, gemeldetUm = SystemClock.elapsedRealtime())
-        scope.launch(Dispatchers.IO) {
-            try {
-                mutex.withLock {
-                    val ziel = wecken(tv)
-                    if (sitzung == null) verbinden(ziel)
-                }
-                wechseln(video, abMs)
-            } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.w("AllTube", "Fernseher: ${e.message}"); getrennt(); _fehler.value = true }
-        }
+        wunsch = Wunsch(tv, video, abMs)
+        erfuellen()
     }
 
     /** Anderes Video auf dem schon verbundenen Fernseher. */
     fun naechstes(video: Video, abMs: Long = 0) {
+        wunsch = Wunsch(wunsch?.tv ?: return, video, abMs)
         _stand.update { it?.copy(video = video, videoId = video.id, positionMs = abMs, dauerMs = video.dauerMs, laedt = true, spielt = false) }
-        scope.launch(Dispatchers.IO) { try { wechseln(video, abMs) } catch (e: CancellationException) { throw e } catch (e: Exception) { getrennt(); _fehler.value = true } }
+        erfuellen()
     }
 
-    private suspend fun wechseln(video: Video, abMs: Long) {
-        gesendetUm = SystemClock.elapsedRealtime()
-        befehl("setPlaylist", "videoId" to video.id, "videoIds" to video.id, "currentTime" to "${abMs / 1000}", "currentIndex" to "0")
+    /** Kommt während eines Schritts ein neuer Wunsch, wartet dessen eigener Aufruf schon am Mutex. */
+    private fun erfuellen() {
+        scope.launch(Dispatchers.IO) {
+            mutex.withLock {
+                val w = wunsch
+                if (w === erfuellt) return@withLock
+                sitzung?.takeIf { it.tv != w?.tv?.name }?.let { alt ->
+                    runCatching { befehl(alt, "stopVideo") }
+                    sitzung = null
+                }
+                erfuellt = w
+                if (w == null) return@withLock
+                try {
+                    if (sitzung == null) {
+                        val ziel = wecken(w.tv)
+                        if (wunsch?.tv?.name != w.tv.name) return@withLock
+                        verbinden(w.tv.name, ziel)
+                    }
+                    if (wunsch !== w) return@withLock
+                    gesendetUm = SystemClock.elapsedRealtime()
+                    befehl(sitzung ?: throw IOException("Nicht verbunden"), "setPlaylist", "videoId" to w.video.id, "videoIds" to w.video.id, "currentTime" to "${w.abMs / 1000}", "currentIndex" to "0")
+                } catch (e: Exception) {
+                    Log.w("AllTube", "Fernseher: ${e.message}")
+                    if (wunsch?.tv?.name == w.tv.name) { getrennt(); _fehler.value = true }
+                }
+            }
+        }
     }
 
     fun abspielen() = steuern("play") { it.copy(spielt = true) }
@@ -131,30 +159,35 @@ class Fernseher(private val context: Context, private val prefs: SharedPreferenc
     /** Liefert die Stelle, an der das Handy weitermachen kann. */
     fun trennen(): Long {
         val ms = _stand.value?.stelle(SystemClock.elapsedRealtime()) ?: 0
-        val alt = sitzung
+        wunsch = null
         _stand.value = null
-        if (alt != null) scope.launch(Dispatchers.IO) { runCatching { befehl("stopVideo") }; getrennt() }
+        erfuellen()
         return ms
     }
 
     private fun steuern(name: String, vararg werte: Pair<String, String>, sofort: (TvStand) -> TvStand) {
         _stand.update { it?.let(sofort)?.copy(gemeldetUm = SystemClock.elapsedRealtime()) }
-        scope.launch(Dispatchers.IO) { try { befehl(name, *werte) } catch (e: CancellationException) { throw e } catch (e: Exception) { getrennt() } }
+        scope.launch(Dispatchers.IO) {
+            mutex.withLock {
+                val s = sitzung ?: return@withLock
+                try { befehl(s, name, *werte) } catch (e: Exception) { if (verloren(s)) _fehler.value = true }
+            }
+        }
     }
 
     /** Ein Fernseher im Standby oder in einer anderen App nimmt Befehle an, spielt aber nichts; deshalb startet YouTube dort zuerst. */
     private fun wecken(tv: Tv): String {
-        val fund = tv.fund ?: runCatching { Fernsehsuche.find(context) }.getOrDefault(emptyList()).firstOrNull { it.name == tv.name }
+        val fund = tv.fund ?: runCatching { suche(context) }.getOrDefault(emptyList()).firstOrNull { it.name == tv.name }
         val id = fund?.let { f -> runCatching { Fernsehsuche.screenId(f) }.onFailure { if (tv.bildschirm == null) throw it }.getOrNull() } ?: tv.bildschirm ?: throw IOException("Nicht gefunden")
         merken(tv.copy(bildschirm = id))
         return id
     }
 
-    private fun verbinden(bildschirm: String) {
-        val antwort = senden("${API}pairing/get_lounge_token_batch", FormBody.Builder().add("screen_ids", bildschirm).build())
+    private fun verbinden(tv: String, bildschirm: String) {
+        val antwort = senden("${api}pairing/get_lounge_token_batch", FormBody.Builder().add("screen_ids", bildschirm).build())
         val zugang = JSONObject(antwort).getJSONArray("screens").getJSONObject(0).getString("loungeToken")
         val geraet = prefs.getString("geraet", null) ?: UUID.randomUUID().toString().also { prefs.edit().putString("geraet", it).apply() }
-        val s = Sitzung(HttpUrl.parse("${API}bc/bind")!!.newBuilder().addQueryParameter("device", "REMOTE_CONTROL").addQueryParameter("app", "youtube-desktop")
+        val s = Sitzung(tv, HttpUrl.parse("${api}bc/bind")!!.newBuilder().addQueryParameter("device", "REMOTE_CONTROL").addQueryParameter("app", "youtube-desktop")
             .addQueryParameter("name", "AllTube").addQueryParameter("id", geraet).addQueryParameter("mdx-version", "3").addQueryParameter("loungeIdToken", zugang)
             .addQueryParameter("VER", "8").addQueryParameter("CVER", "1").addQueryParameter("zx", Random.nextLong(Long.MAX_VALUE).toString(36)).build())
         lesen(s, senden(s.adresse.newBuilder().addQueryParameter("RID", "1").build().toString(), FormBody.Builder().add("count", "0").build()).reader().buffered())
@@ -169,7 +202,7 @@ class Fernseher(private val context: Context, private val prefs: SharedPreferenc
             val url = s.url().addQueryParameter("RID", "rpc").addQueryParameter("CI", "0").addQueryParameter("TYPE", "xmlhttp").addQueryParameter("AID", "${s.gelesen}").build()
             try {
                 lang.newCall(Request.Builder().url(url).build()).execute().use { r ->
-                    if (!r.isSuccessful) { if (sitzung === s) getrennt(); return }
+                    if (!r.isSuccessful) { if (verloren(s)) _fehler.value = true; return }
                     lesen(s, BufferedReader(r.body()!!.charStream()))
                 }
             } catch (e: CancellationException) { throw e } catch (e: Exception) { delay(2_000) }
@@ -182,9 +215,9 @@ class Fernseher(private val context: Context, private val prefs: SharedPreferenc
         when (name) {
             "c" -> s.sid = e.getString(1)
             "S" -> s.gsession = e.getString(1)
-            "nowPlaying", "onStateChange" -> if (d != null) gemeldet(d)
-            "onVolumeChanged" -> if (d != null) _stand.update { it?.copy(lautstaerke = d.optInt("volume", it.lautstaerke)) }
-            "loungeScreenDisconnected" -> getrennt()
+            "nowPlaying", "onStateChange" -> if (d != null && gilt(s)) gemeldet(d)
+            "onVolumeChanged" -> if (d != null && gilt(s)) _stand.update { it?.copy(lautstaerke = d.optInt("volume", it.lautstaerke)) }
+            "loungeScreenDisconnected" -> verloren(s)
         }
     }
 
@@ -203,10 +236,21 @@ class Fernseher(private val context: Context, private val prefs: SharedPreferenc
         }
     }
 
-    private fun getrennt() { sitzung = null; _stand.value = null }
+    /** Meldungen einer alten Sitzung gehen den Fernseher von jetzt nichts an. */
+    private fun gilt(s: Sitzung) = wunsch?.tv?.name == s.tv
 
-    private suspend fun befehl(name: String, vararg werte: Pair<String, String>) = mutex.withLock {
-        val s = sitzung ?: throw IOException("Nicht verbunden")
+    private fun getrennt() { sitzung = null; wunsch = null; erfuellt = null; _stand.value = null }
+
+    /** Wahr, wenn damit die laufende Verbindung endet und nicht eine schon ersetzte. */
+    private fun verloren(s: Sitzung): Boolean {
+        if (sitzung !== s) return false
+        val lief = gilt(s)
+        if (lief) getrennt() else sitzung = null
+        return lief
+    }
+
+    /** Nur unter [mutex]. */
+    private fun befehl(s: Sitzung, name: String, vararg werte: Pair<String, String>) {
         val form = FormBody.Builder().add("count", "1").add("ofs", "${s.ofs}").add("req0__sc", name)
         werte.forEach { (k, v) -> form.add("req0_$k", v) }
         senden(s.url().addQueryParameter("RID", "${++s.rid}").build().toString(), form.build())

@@ -265,6 +265,7 @@
     <string name="tv_code_text">Nicht dabei? Öffne am Fernseher YouTube, Einstellungen, „Mit TV-Code verbinden“.</string>
     <string name="tv_erneut">Erneut suchen</string>
     <string name="tv_erst_video">Starte zuerst ein Video.</string>
+    <string name="tv_getrennt">Keine Verbindung zum Fernseher</string>
     <string name="tv_spielt">Spielt auf %s</string>
     <string name="tv_sucht">Suche Fernseher im WLAN</string>
     <string name="tv_verbindet">Verbinde mit %s</string>

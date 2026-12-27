@@ -333,6 +333,7 @@ Gradle und Emulator laufen nicht gleichzeitig; der Emulator wird mit den Schwest
 | Wiedergabe am Fernseher ist nur gegen einen Testserver geprüft | Probe an einem echten Fernseher (#17) |
 | Update aus der App ist ungeprüft | erstes Release, danach Standardzweig umstellen und Fork archivieren (#18) |
 | Zoom, addierte Sprünge, Hochziehen des Mini-Players und das Nachladen von Bildern sind nur im Emulator geprüft | auf dem Handy ausprobieren |
+| MediaServiceCore meldet HTTP-Fehler als `null`: Listen wirken dann leer, und abgelehnte Kontoaktionen gelten als geglückt | in `quelle/youtube` eine Stelle schaffen, die den HTTP-Status kennt |
 | Tablet und TalkBack sind nicht geprüft | einmal durchspielen (#18) |
 | Übersetzte Untertitel lehnt YouTube oft ab | im Alltag beobachten (`docs/adr/0003-sprache.md`) |
 

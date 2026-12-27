@@ -194,7 +194,11 @@ class Spieler(
         starten(video, abMs ?: verlauf.stelle(video.id))
     }
 
+    private var detailsVon: String? = null
+    /** Am Fernseher kann zuletzt ein anderes Video gelaufen sein als hier. */
+    fun detailsPassend() { _stand.value?.video?.let { if (it.id != detailsVon) detailsLaden(it) } }
     fun detailsLaden(video: Video) {
+        detailsVon = video.id
         _details.value = null
         nebenbei?.cancel()
         nebenbei = scope.launch {

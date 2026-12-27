@@ -265,6 +265,7 @@
     <string name="tv_code_text">Not listed? On your TV open YouTube, Settings, “Link with TV code”.</string>
     <string name="tv_erneut">Search again</string>
     <string name="tv_erst_video">Start a video first.</string>
+    <string name="tv_getrennt">No connection to the TV</string>
     <string name="tv_spielt">Playing on %s</string>
     <string name="tv_sucht">Looking for TVs on Wi-Fi</string>
     <string name="tv_verbindet">Connecting to %s</string>
