@@ -5,6 +5,7 @@ import de.ranger.alltube.format
 import de.ranger.alltube.quelle.Video
 import de.ranger.alltube.quelle.youtube.Antwort
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -61,7 +62,9 @@ class OfflineTest {
         format(1, "video/webm; codecs=\"vp9\"", "${server.url("/bild")}", 720, bild.size.toLong(), lmt),
         format(2, "audio/webm; codecs=\"opus\"", "${server.url("/ton")}", 0, ton.size.toLong(), lmt),
     ))
-    private fun offline(frei: Long = Long.MAX_VALUE, a: suspend (String) -> Antwort = { yt() }) = Offline(tmp.root, a, {}, { 5 }, 1, { frei })
+    private var gestartet = 0
+    @Volatile private var wlan = true
+    private fun offline(frei: Long = Long.MAX_VALUE, a: suspend (String) -> Antwort = { yt() }) = Offline(tmp.root, a, { gestartet++ }, { 5 }, 1, { frei }, darfLaden = { wlan })
     private fun lauf(block: suspend () -> Unit): Unit = runBlocking { withTimeout(20_000) { block() } }
     private fun Offline.stand() = videos.value["abc"]!!
 
@@ -129,6 +132,46 @@ class OfflineTest {
         lader.join()
         assertEquals(emptyMap<String, OfflineVideo>(), o.videos.value)
         assertFalse(File(tmp.root, "abc").exists())
+    }
+
+    @Test fun ohneWlanLaedtNichtsWeiter() = lauf {
+        stoerung = { wlan = false; teil(0, bild).setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY) }
+        val o = offline().apply { speichern(video, Stufe.P720); abarbeiten() }
+        assertEquals("nach dem Abbruch keine Anfrage mehr: $anfragen", 1, anfragen.size)
+        assertEquals(Ladestand.WARTET, o.stand().stand)
+        wlan = true; stoerung = { null }
+        o.abarbeiten()
+        assertArrayEquals(bild, o.dateien("abc")!!.first!!.readBytes())
+    }
+
+    @Test fun ohneWlanBeginntAuchDieZweiteDateiNicht() = lauf {
+        stoerung = { wlan = false; null }
+        offline().apply { speichern(video, Stufe.P720); abarbeiten() }
+        assertFalse("$anfragen", anfragen.any { "ton" in it })
+    }
+
+    @Test fun kurzerWlanAussetzerHaeltNichtAn() = lauf {
+        var einmal = true
+        stoerung = { if (einmal) teil(0, bild).setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY).also { einmal = false } else null }
+        var fragen = 0
+        val o = Offline(tmp.root, { yt() }, {}, { 5 }, 1, { Long.MAX_VALUE }, darfLaden = { anfragen.size != 1 || ++fragen > 2 })
+        o.speichern(video, Stufe.P720); o.abarbeiten()
+        assertEquals(Ladestand.FERTIG, o.stand().stand)
+    }
+
+    /** So endet der Dienst nach Androids Zeitgrenze, während die App weiterlebt. */
+    @Test fun beendeterDienstLaesstSichFortsetzen() = lauf {
+        stoerung = { teil(0, bild).throttleBody(1000, 50, TimeUnit.MILLISECONDS) }
+        val o = offline().apply { speichern(video, Stufe.P720) }
+        val dienst = kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch { o.abarbeiten() }
+        while (o.stand().geladen == 0L) delay(10)
+        dienst.cancelAndJoin()
+        stoerung = { null }
+        val vorher = gestartet
+        o.fortsetzen()
+        assertEquals(vorher + 1, gestartet)
+        o.abarbeiten()
+        assertArrayEquals(bild, o.dateien("abc")!!.first!!.readBytes())
     }
 
     @Test fun andereQualitaetErsetzt() = lauf {

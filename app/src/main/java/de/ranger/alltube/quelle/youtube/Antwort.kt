@@ -9,6 +9,8 @@ data class Formatangabe(
     /** Dateigröße, 0 wenn unbekannt. */
     val bytes: Long = 0,
 ) {
+    /** Danach benennt YouTube die Qualität: „1080p“ ist hochkant 1080 breit und 1920 hoch. */
+    val kurzeSeite get() = if (breite > 0) minOf(breite, hoehe) else hoehe
     val ton get() = mime.startsWith("audio/")
     /** Synchronisierte Fassungen; das Original trägt dieses Merkmal nicht. */
     val synchronisiert get() = xtags?.let { "acont=dubbed" in it || "acont=secondary" in it } == true

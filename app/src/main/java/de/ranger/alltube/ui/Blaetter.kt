@@ -260,9 +260,8 @@ private fun Qualitaetsblatt(s: Steuerung, zu: () -> Unit) = Rahmen(stringResourc
     val a = w?.antwort
     if (a == null) Erklaerung(stringResource(if (w?.vomHandy == true) R.string.vom_handy else R.string.qualitaet_spaeter))
     else {
-        // Hochkant zählt die kurze Seite
-        val hoch = a.formate.filter { !it.ton }.maxOfOrNull { minOf(it.hoehe, it.breite.takeIf { b -> b > 0 } ?: it.hoehe) } ?: 0
-        val spielt = s.spieler.player.videoFormat?.height?.let { "${it}p" }.orEmpty()
+        val hoch = a.formate.filter { !it.ton }.maxOfOrNull { it.kurzeSeite } ?: 0
+        val spielt = s.spieler.player.videoFormat?.let { "${minOf(it.width, it.height)}p" }.orEmpty()
         Qualitaet.entries.filter { it == Qualitaet.AUTO || it.hoehe <= hoch || hoch == 0 }.forEach { q ->
             Zeile(if (w?.qualitaet == q) Symbol.HAKEN else Symbol.LIVE, q.anzeige, if (q == Qualitaet.AUTO) spielt else "") { zu(); s.spieler.qualitaet(q) }
         }

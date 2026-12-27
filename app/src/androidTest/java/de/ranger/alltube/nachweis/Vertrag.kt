@@ -29,20 +29,25 @@ class Vertrag {
         for (b in Bereich.entries) if (konto || b != Bereich.FUER_DICH) pruefe("bereich $b") { q.bereich(b).eintraege.size }
         val suche = q.suche("tagesschau", Suchfilter())
         pruefe("suche") { suche.videos.size }
-        pruefe("suche weiter") { q.weiter(suche).eintraege.size }
+        pruefe("suche weiter") { (q.weiter(suche).eintraege.map { it.id } - suche.eintraege.map { it.id }.toSet()).size }
         pruefe("suche Kanäle") { q.suche("tagesschau", Suchfilter(art = de.ranger.alltube.quelle.Art.KANAL)).eintraege.count { it is Kanal } }
         pruefe("vorschläge") { q.suchvorschlaege("tages").size }
         val d = q.details("dQw4w9WgXcQ")
         pruefe("details") { d?.titel != null && d.kanalId != null && d.beschreibung != null }
         pruefe("details vorschläge") { d!!.vorschlaege.size }
-        pruefe("kommentare") { q.kommentare(d!!.kommentare!!).liste.size }
+        val kommentare = runCatching { q.kommentare(d!!.kommentare!!) }.getOrNull()
+        pruefe("kommentare") { kommentare!!.liste.count { it.text.isNotBlank() && it.autor.isNotBlank() } }
+        pruefe("kommentare weiter") { (q.kommentare(kommentare!!.weiter!!).liste.map { it.id } - kommentare.liste.map { it.id }.toSet()).size }
+        // Mindestens zwei Antworten verlangt: So fällt auf, wenn nur der Elternkommentar durchkommt
+        pruefe("antworten") { kommentare!!.liste.first { k -> k.antwortZahl.filter(Char::isDigit).toInt() > 2 }.let { k -> q.kommentare(k.antworten!!).liste.count { it.id.startsWith(k.id + ".") && it.text.isNotBlank() } > 1 } }
         pruefe("dislikes") { q.dislikes("dQw4w9WgXcQ") != null }
-        pruefe("sponsorblock") { q.abschnitte("dQw4w9WgXcQ", Abschnittsart.entries.toSet()).size + 1 }
+        pruefe("sponsorblock") { q.abschnitte("0e3GPea1Tyg", Abschnittsart.entries.toSet()).size }
         val kanal = d!!.kanalId!!
         pruefe("kanal") { q.kanal(kanal).size }
         pruefe("kanalangaben") { q.kanalangaben(kanal).let { it?.handle != null && it.beschreibung != null && it.links.isNotEmpty() && it.videos != null && it.beitritt != null } }
         pruefe("kanal per Handle") { q.kanal("@tagesschau").size }
         for (s in Kanalsortierung.entries) pruefe("kanalvideos $s") { q.kanalVideos(kanal, s).videos.size }
+        pruefe("sortierungen verschieden") { Kanalsortierung.entries.map { s -> q.kanalVideos(kanal, s).videos.take(5).map { it.id } }.distinct().size == Kanalsortierung.entries.size }
         pruefe("kanalsuche") { q.kanalsuche(kanal, "never").eintraege.size }
         pruefe("neues von Kanälen") { q.neuesVon(listOf(Kanal(kanal, "Test"))).videos.count { de.ranger.alltube.quelle.alterInSekunden(it.zusatz) != null } }
         pruefe("ein Kanal lädt weiter") { q.weiter(q.neuesVon(listOf(Kanal(kanal, "Test")))).videos.size }

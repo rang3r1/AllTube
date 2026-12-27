@@ -93,6 +93,7 @@ dependencies {
     testImplementation(libs.coroutines.test)
     testImplementation(libs.org.json)
     testImplementation(libs.mockwebserver)
+    testImplementation("com.google.code.gson:gson:2.8.2") // liest Testantworten, Fassung wie in SharedModules
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(libs.test.ext.junit)
 }

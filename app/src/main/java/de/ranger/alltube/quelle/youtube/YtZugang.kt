@@ -1,5 +1,6 @@
 package de.ranger.alltube.quelle.youtube
 
+import com.liskovsoft.mediaserviceinterfaces.data.CommentGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata
@@ -179,10 +180,7 @@ object YtZugang : Videoquelle {
     }
 
     override suspend fun kommentare(schluessel: String): Kommentare = aufruf {
-        val g = dienste.commentsService.getCommentsObserve(schluessel).blockingFirst()
-        Kommentare(g.comments.orEmpty().filterNotNull().filter { !it.isEmpty }.map {
-            Kommentar(it.id.orEmpty(), it.message.orEmpty(), it.authorName.orEmpty(), it.authorPhoto, it.publishedDate.orEmpty(), it.likeCount.orEmpty(), it.nestedCommentsKey, it.replyCount.orEmpty())
-        }, g.nextCommentsKey)
+        kommentareAus(dienste.commentsService.getCommentsObserve(schluessel).blockingFirst())
     }
 
     override fun chat(schluessel: String): Flow<Chatzeile> = callbackFlow {
@@ -254,6 +252,11 @@ object YtZugang : Videoquelle {
         throw IOException("Gerätecode nicht freigegeben")
     }.flowOn(Dispatchers.IO)
 }
+
+/** isEmpty heißt in MediaServiceCore „ohne Antworten“, nicht „ohne Inhalt“. Ohne ID kommt nur der Elternkommentar, der seinen Antworten voransteht. */
+internal fun kommentareAus(g: CommentGroup) = Kommentare(g.comments.orEmpty().filterNotNull().filter { it.id != null }.map {
+    Kommentar(it.id.orEmpty(), it.message.orEmpty(), it.authorName.orEmpty(), it.authorPhoto, it.publishedDate.orEmpty(), it.likeCount.orEmpty(), it.nestedCommentsKey.takeIf { _ -> !it.isEmpty }, it.replyCount.orEmpty())
+}, g.nextCommentsKey)
 
 /**
  * Kanal-ID eines Abo-Tabs. Meist ist die browseId schon „UC…“; bei vielen Abos zeigt sie aber auf „FEsubscriptions“, und die

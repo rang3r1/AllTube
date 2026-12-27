@@ -39,17 +39,17 @@ internal fun hoeheFuer(bitProSekunde: Long) = when {
     else -> 360
 }
 
-/** Bestes Bild bis [maxHoehe]: Höhe vor Codec (VP9 vor AVC, AV1 zuletzt, weil viele Geräte es nur in Software können). */
-fun List<Formatangabe>.bestesBild(maxHoehe: Int): Formatangabe? = filter { it.mime.startsWith("video/") && it.hoehe in 1..maxHoehe }
-    .maxWithOrNull(compareBy<Formatangabe>({ it.hoehe }, { codecRang(it.mime) }, { it.bitrate }))
+/** Bestes Bild bis [maxHoehe], gemessen an der kurzen Seite: Höhe vor Codec (VP9 vor AVC, AV1 zuletzt, weil viele Geräte es nur in Software können). */
+fun List<Formatangabe>.bestesBild(maxHoehe: Int): Formatangabe? = filter { it.mime.startsWith("video/") && it.kurzeSeite in 1..maxHoehe }
+    .maxWithOrNull(compareBy<Formatangabe>({ it.kurzeSeite }, { codecRang(it.mime) }, { it.bitrate }))
 
 private fun codecRang(mime: String) = when { "vp9" in mime || "vp09" in mime -> 2; "avc1" in mime -> 1; else -> 0 }
 
 /** Alle Höhen in einem Codec, damit der Player ohne Pause umschalten kann. */
 fun List<Formatangabe>.bilder(maxHoehe: Int): List<Formatangabe> {
     val bestes = bestesBild(maxHoehe) ?: return emptyList()
-    return filter { it.hoehe in 200..bestes.hoehe && codecRang(it.mime) == codecRang(bestes.mime) && it.mime.substringBefore(';') == bestes.mime.substringBefore(';') }
-        .groupBy { it.hoehe }.values.map { g -> g.maxBy { it.bitrate } }.sortedBy { it.hoehe }.ifEmpty { listOf(bestes) }
+    return filter { it.kurzeSeite in 200..bestes.kurzeSeite && codecRang(it.mime) == codecRang(bestes.mime) && it.mime.substringBefore(';') == bestes.mime.substringBefore(';') }
+        .groupBy { it.kurzeSeite }.values.map { g -> g.maxBy { it.bitrate } }.sortedBy { it.kurzeSeite }.ifEmpty { listOf(bestes) }
 }
 
 /** Bester Ton der [spur], ohne sie der Originalspur; Opus vor AAC, ohne Dynamikkompression. */

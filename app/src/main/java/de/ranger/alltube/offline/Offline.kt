@@ -81,6 +81,7 @@ private const val VORSCHAU = "vorschau.jpg"
 private const val UNTERTITEL = "untertitel.json"
 
 private class KeinPlatz : IOException("Speicher voll")
+private class KeinWlan : IOException("Wartet auf WLAN")
 
 /**
  * Gespeicherte Videos: je Video ein Ordner mit info.json, Vorschaubild, „bild“ und „ton“. Halbe Dateien tragen Format und Stand
@@ -138,7 +139,13 @@ class Offline(
             val v = _videos.value.values.filter { it.stand == Ladestand.WARTET }.minByOrNull { it.hinzu } ?: break
             // Erst eintragen, dann loslaufen: sonst verpasst loeschen() einen gerade startenden Ladevorgang
             val los = CompletableDeferred<Unit>()
-            val job = launch { los.await(); laden(v) }
+            val job = launch {
+                los.await()
+                try { laden(v) } finally {
+                    // Der Dienst wurde beendet: sonst bliebe das Video bis zum Neustart der App auf „lädt“
+                    _videos.update { m -> m[v.video.id]?.takeIf { it.stand == Ladestand.LAEDT }?.let { m + (v.video.id to it.copy(stand = Ladestand.WARTET)) } ?: m }
+                }
+            }
             laufend = v.video.id to job
             los.complete(Unit)
             job.join()
@@ -152,6 +159,7 @@ class Offline(
         var zuletzt = 0L
         while (true) {
             try {
+                wlanPruefen()
                 ladenEinmal(v)
                 return@withContext
             } catch (e: CancellationException) { throw e } catch (e: Exception) {
@@ -164,13 +172,16 @@ class Offline(
                     else -> Ladefehler.NETZ
                 }
                 if (fehler != Ladefehler.NETZ || ++versuch >= VERSUCHE) {
-                    setzen(stand.copy(stand = Ladestand.FEHLER, fehler = fehler))
+                    setzen(if (e is KeinWlan) stand.copy(stand = Ladestand.WARTET) else stand.copy(stand = Ladestand.FEHLER, fehler = fehler))
                     return@withContext
                 }
                 delay(pauseMs * versuch)
             }
         }
     }
+
+    /** Vor jeder Anfrage: Mitten im Laden kann das Handy auf mobile Daten wechseln. Ein kurzer Aussetzer kostet nur einen Versuch. */
+    private fun wlanPruefen() { if (!darfLaden()) throw KeinWlan() }
 
     private suspend fun ladenEinmal(v: OfflineVideo) {
         val id = v.video.id
@@ -205,6 +216,7 @@ class Offline(
             var ende = Long.MAX_VALUE
             val puffer = ByteArray(256 * 1024)
             while (pos < ende) {
+                wlanPruefen()
                 val c = (URL(url).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 15_000
                     readTimeout = 20_000
