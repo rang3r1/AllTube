@@ -56,3 +56,7 @@ hochladen. Vorabversionen („Pre-release“) bietet die App nicht an.
 - [MediaServiceCore](https://github.com/yuliskov/MediaServiceCore) und [SharedModules](https://github.com/yuliskov/SharedModules) aus SmartTube sprechen
   mit YouTube, unverändert als Submodule (MIT).
 - `sabr/` stammt aus [NewTube](https://github.com/aleixrodriala/newtube) (MIT, Teile Apache 2.0), siehe [Herkunft](sabr/PROVENANCE.md).
+
+## Lizenz
+
+AllTube steht unter der [MIT-Lizenz](LICENSE). Für die fremden Bestandteile gelten deren eigene Lizenzen.
