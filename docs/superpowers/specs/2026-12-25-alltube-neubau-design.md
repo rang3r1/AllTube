@@ -1,10 +1,10 @@
-# AllTube 2: Neubau als eigenständige App
+# AllTube: Neubau als eigenständige App
 
-Stand: 27.12.2026, Version 2.7.3 · Beschreibt die App, wie sie gebaut ist; was fehlt, steht in Abschnitt 9
+Stand: 29.12.2026, Version 2.7.3 · Beschreibt die App, wie sie gebaut ist; was fehlt, steht in Abschnitt 9
 
 ## 1. Ziel
 
-AllTube wird eine neue, eigene Android-App für YouTube. Sie ersetzt das bisherige AllTube vollständig und übernimmt nichts daraus:
+AllTube ist eine eigene Android-App für YouTube. Sie ersetzt den früheren SmartTube-Fork gleichen Namens vollständig und übernimmt nichts daraus:
 keine Daten, keine Anmeldung, kein Update-Weg. Vom SmartTube-Projekt bleibt nur der Teil, der mit YouTube spricht:
 `MediaServiceCore` und `SharedModules`, unverändert als Submodule. Ändert YouTube etwas und SmartTube zieht nach, heben wir zwei
 Submodule an, statt einen Fork zu mergen.
@@ -20,7 +20,7 @@ Submodule an, statt einen Fork zu mergen.
 - Eine neue SmartTube-Stable ist ohne Merge-Konflikt übernehmbar.
 - Jede Funktion hat einen Eintrag in der Hilfe, jede Entscheidungslogik einen Test.
 
-**Scheitern hieße, auch wenn es technisch läuft:** Videos starten unzuverlässiger als im heutigen AllTube, oder die Pflege der
+**Scheitern hieße, auch wenn es technisch läuft:** Videos starten unzuverlässiger als im früheren Fork, oder die Pflege der
 Videowiedergabe kostet mehr Zeit als heute das Mergen.
 
 **Nicht-Ziele:** Android TV (dort läuft SmartTube), Upload, Kommentare schreiben, Shorts-Player, eigene Signatur-, nsig- oder
@@ -28,7 +28,7 @@ BotGuard-Umsetzung, Statistik an Dritte.
 
 ## 2. Befund
 
-### 2.1 Der Fork heute
+### 2.1 Der Fork vor dem Neubau
 
 | Messwert | Wert |
 |---|---|
@@ -36,9 +36,9 @@ BotGuard-Umsetzung, Statistik an Dritte.
 | SmartTube-Kern darunter (`common`) | 46.460 Zeilen, für Fernbedienung und TV entworfen |
 | Player | ExoPlayer 2.10 (Amazon-Fork) samt eigenem SABR-Modul |
 | Eingriffe in fremden Code (`common`) | 17 Dateien, rund 970 neue und 550 entfernte Zeilen |
-| Offene Sync-Issues | #6, #7, #8: seit dem 15.12. kommt kein SmartTube-Update mehr automatisch an |
+| Abgleich mit SmartTube | seit dem 15.12.2026 mit Konflikten stehen geblieben (#6, #7, #8) |
 
-Der Fork wird nicht mehr gepflegt. Bis die neue App ihn ablöst, bleibt er auf dem Stand vom 12.12.2026 (SmartTube 32.93).
+Der Fork wird nicht mehr gepflegt und bleibt auf dem Stand vom 12.12.2026 (SmartTube 32.93).
 
 ### 2.2 Was wiederverwendbar ist
 
@@ -129,7 +129,7 @@ von Hand, wenn ein Live-Test rot wird oder ein Fehler auftritt. LibreTubes Umset
 | Paket | `de.ranger.alltube` wie die Schwester-Apps, eigener neuer Schlüssel. Die App liegt neben dem alten AllTube und verändert es nicht |
 | Version | beginnt bei 2.0.0 (Verwechslung mit alten 1.x-Releases vermeiden), versionCode x·10000 + y·100 + z |
 | Repo | dasselbe GitHub-Repo, Standardzweig `neubau` mit eigener Geschichte. Der Fork (früher `master`) liegt als `fork-archiv` daneben, ohne automatischen Abgleich mit SmartTube |
-| Releases | noch keins; Tag `vX.Y.Z` ohne `+st…`; die alte App erkennt ihn nicht und bietet nichts Falsches an |
+| Releases | auf GitHub, Tag `vX.Y.Z` ohne `+st…`; die alte App erkennt ihn nicht und bietet nichts Falsches an |
 | Umstieg | neue App installieren, anmelden, alte deinstallieren. Abos, Verlauf und Playlists kommen vom Konto |
 
 ## 5. Oberfläche
@@ -180,6 +180,8 @@ Beenden des Abos steckt im Menü des Abo-Knopfs.
 **Kanalseite:** Der Kopf zeigt Handle, Abos, Videozahl, zwei Zeilen Beschreibung und den ersten Link; ein Tipp öffnet alles samt Aufrufen, Beitrittsdatum und Land.
 MediaServiceCore liefert das nicht. `Kanalabruf.kt` fragt YouTube dafür wie ein Browser, ohne Konto und mit zwei Anfragen; scheitert das, fehlen nur diese Zeilen.
 
+**@-Links** löst `kanalVon` über YouTubes `navigation/resolve_url` auf; ein unbekannter Name wird als solcher gemeldet, nicht als Störung.
+
 **Kapitel:** Die Reihe wandert mit, das laufende hat Rand und Fortschritt. „Alle anzeigen“ oder der Kapitelname im Bild öffnet die Liste mit Bild, Start und
 Länge, im Vollbild rechts neben dem Video. Beim Spulen erscheint der Kapitelname, an der Grenze vibriert es; zurück zur Ausgangsstelle gezogen bricht ab.
 Die Kurve der meistgesehenen Stellen lassen wir bewusst weg.
@@ -204,6 +206,9 @@ Fehlt eine Angabe, fehlt ihre Zeile; es steht nie „0“ oder „unbekannt“. 
   andere Qualität, löschen.
 - **⋮ an jeder Karte** hat denselben Eintrag, ein Haken am Vorschaubild zeigt Gespeichertes in Start, Suche und Vorschlägen.
 - **Abspielen nimmt immer zuerst die gespeicherte Datei**, auch mit Netz.
+- **Qualität wechseln:** Die alte Fassung bleibt spielbar, bis die neue fertig ist; Abbrechen führt zu ihr zurück. Solange liegen beide auf dem Gerät.
+- **„Nur im WLAN laden“** gilt auch mitten im Download: Fällt das WLAN länger aus, wartet das Video und lädt beim nächsten Öffnen der App weiter.
+- **Ganze Playlists:** „Alle offline speichern“, „Alle abspielen“ und „Mischen“ laden die Liste bis zum Ende nach, höchstens 5000 Videos, weil manche Mixe endlos sind.
 - **Ohne Netz** zeigt Start statt eines Fehlers die gespeicherten Videos.
 - **Seite „Offline“** ist ein wählbarer Menüpunkt, ab Werk in der Leiste: Laufendes oben, Belegung, Löschen.
 
@@ -345,7 +350,7 @@ Gradle und Emulator laufen nicht gleichzeitig; der Emulator wird mit den Schwest
 | SABR ändert sich, und wir ziehen es selbst nach | Live-Tests vor jedem Release; SmartTubes Commits als Vorlage; Rückfall auf dessen Player-Module |
 | MediaServiceCore hängt an einer Person | Alles hinter `Videoquelle` |
 | Konto: inoffizielle Clients verstoßen gegen YouTubes Bedingungen | Besteht heute schon; Zweitkonto möglich |
-| Google verlangt ab 2027 registrierte Entwickler auch außerhalb des Play Store | Betrifft alle eigenen Apps, vor 2.0 prüfen |
+| Google verlangt ab 2027 registrierte Entwickler auch außerhalb des Play Store | Betrifft alle eigenen Apps, noch zu prüfen |
 | YouTube ändert Filter oder Seitenaufbau | Vertragstest vor jedem Release; fehlende Angaben blenden ihre Zeile aus |
 | Umfang zieht sich | Abschnitt 6 ist die Liste |
 
