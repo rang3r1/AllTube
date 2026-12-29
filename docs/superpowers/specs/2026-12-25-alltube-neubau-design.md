@@ -118,8 +118,14 @@ von Hand, wenn ein Live-Test rot wird oder ein Fehler auftritt. LibreTubes Umset
 ### 4.3 Was „kompatibel zu SmartTube“ heißt
 
 - Die Submodul-Stände sind immer genau die, mit denen eine SmartTube-**Stable** ausgeliefert wurde (Tag `NN.NNs`).
-- `scripts/smarttube-update.sh` hebt beide Submodule auf die neueste Stable und führt JVM-Tests und Vertragstest aus. Es läuft am eigenen Anschluss,
-  weil YouTube Rechenzentren als Bots behandelt. Es gibt kein Release ohne grüne Live-Tests.
+- **Automatisch:** `.github/workflows/smarttube-abgleich.yml` sucht alle sechs Stunden nach einer neuen Stable, hebt beide Submodule an, lässt die JVM-Tests laufen,
+  baut, signiert und veröffentlicht mit erhöhter letzter Versionsstelle. Scheitert etwas, entsteht ein Issue und kein Release.
+- **Ohne Live-Test:** YouTube behandelt Rechenzentren als Bots. Ein Update kann also bauen und trotzdem bei YouTube haken; dann folgt eine korrigierte Version.
+  Verworfen: Live-Test am eigenen PC als Bedingung, weil dann ohne laufenden PC kein Update käme.
+- **Schlüssel:** Er liegt als Secret `APP_KEYSTORE_*`/`APP_KEY_*` bei GitHub. Der Job, der fremden Code baut, sieht ihn nicht und hat kein Schreibrecht.
+- **Von Hand:** Der Workflow lässt sich mit einer bestimmten Version starten, auch einer Vorabversion, ab Werk als Probe. `scripts/smarttube-update.sh` prüft am eigenen
+  Anschluss zusätzlich live. Releases von Hand gibt es nur mit grünen Live-Tests.
+- GitHub schaltet Zeitpläne ab, wenn im Repo 60 Tage nichts passiert; dann unter Actions wieder einschalten.
 - Der Player-Teil von SmartTube ist ausdrücklich **nicht** Teil der Kompatibilität (Ansatz A).
 
 ### 4.4 Paket, Repo, Umstieg
@@ -347,11 +353,11 @@ Gradle und Emulator laufen nicht gleichzeitig; der Emulator wird mit den Schwest
 | Risiko | Gegenmittel |
 |---|---|
 | Direkte URLs fallen ganz weg | SABR als zweiter Weg |
-| SABR ändert sich, und wir ziehen es selbst nach | Live-Tests vor jedem Release; SmartTubes Commits als Vorlage; Rückfall auf dessen Player-Module |
+| SABR ändert sich, und wir ziehen es selbst nach | Live-Tests vor jedem Release von Hand; SmartTubes Commits als Vorlage; Rückfall auf dessen Player-Module |
 | MediaServiceCore hängt an einer Person | Alles hinter `Videoquelle` |
 | Konto: inoffizielle Clients verstoßen gegen YouTubes Bedingungen | Besteht heute schon; Zweitkonto möglich |
 | Google verlangt ab 2027 registrierte Entwickler auch außerhalb des Play Store | Betrifft alle eigenen Apps, noch zu prüfen |
-| YouTube ändert Filter oder Seitenaufbau | Vertragstest vor jedem Release; fehlende Angaben blenden ihre Zeile aus |
+| YouTube ändert Filter oder Seitenaufbau | Vertragstest vor jedem Release von Hand; fehlende Angaben blenden ihre Zeile aus |
 | Umfang zieht sich | Abschnitt 6 ist die Liste |
 
 ## 11. Getroffene Annahmen

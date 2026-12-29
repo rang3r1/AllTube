@@ -1,0 +1,163 @@
+name: SmartTube-Abgleich
+
+# Übernimmt MediaServiceCore und SharedModules aus jeder neuen SmartTube-Stable: anheben, testen, bauen, signieren, veröffentlichen.
+# Scheitert etwas, entsteht ein Issue; dieser Stand wird erst wieder versucht, wenn es geschlossen ist.
+# Fremder Code läuft nur im Job „bauen“, der weder Schlüssel noch Schreibrecht hat.
+# Von Hand: Actions > SmartTube-Abgleich > Run workflow, ab Werk als Probe ohne Veröffentlichung.
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: Nur bauen und signieren, nichts veröffentlichen
+        type: boolean
+        default: true
+      tag:
+        description: SmartTube-Version, auch Vorabversion wie 33.07 (leer = neueste Stable)
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smarttube-abgleich
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      los: ${{ steps.stand.outputs.los }}
+      tag: ${{ steps.stand.outputs.tag }}
+      version: ${{ steps.stand.outputs.version }}
+      code: ${{ steps.stand.outputs.code }}
+      msc: ${{ steps.stand.outputs.msc }}
+      shared: ${{ steps.stand.outputs.shared }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Module auf die SmartTube-Version heben
+        id: stand
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          PROBE: ${{ inputs.probe }}
+        run: |
+          bash scripts/smarttube-update.sh --nur-heben ${TAG:+"$TAG"}
+          if git diff --quiet && [ "$PROBE" != true ]; then exit 0; fi
+          TAG=${TAG:-$(git ls-remote --tags https://github.com/yuliskov/SmartTube.git | grep -oE '/[0-9]+\.[0-9]+s$' | tr -d / | sort -V | tail -1)}
+          if [ "$PROBE" != true ]; then
+            offen=$(gh issue list --state open --limit 200 --json title --jq "[.[] | select(.title == \"SmartTube $TAG: Abgleich gescheitert\")] | length")
+            if [ "$offen" != 0 ]; then echo "Zu SmartTube $TAG ist ein Issue offen, schließen versucht es neu."; exit 0; fi
+          fi
+          alt=$(grep -oP 'versionName = "\K[0-9.]+' app/build.gradle.kts)
+          IFS=. read -r x y z <<< "$alt"
+          version=$x.$y.$((z + 1)); code=$((x * 10000 + y * 100 + z + 1))
+          sed -i "s/versionCode = .*/versionCode = $code/; s/versionName = .*/versionName = \"$version\"/" app/build.gradle.kts
+          git diff
+          {
+            echo "los=true"; echo "tag=$TAG"; echo "version=$version"; echo "code=$code"
+            echo "msc=$(git -C MediaServiceCore rev-parse HEAD)"; echo "shared=$(git -C SharedModules rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v6
+        if: steps.stand.outputs.los
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: gradle
+
+      - name: Testen und unsigniert bauen
+        if: steps.stand.outputs.los
+        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease --no-daemon --console=plain
+
+      - uses: actions/upload-artifact@v7
+        if: steps.stand.outputs.los
+        with:
+          name: unsigniert
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  veroeffentlichen:
+    needs: bauen
+    if: needs.bauen.outputs.los
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.bauen.outputs.tag }}
+      VERSION: ${{ needs.bauen.outputs.version }}
+      CODE: ${{ needs.bauen.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: unsigniert
+          path: ${{ runner.temp }}
+
+      - name: Signieren und prüfen
+        env:
+          KEYSTORE_B64: ${{ secrets.APP_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.APP_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
+          # Fingerabdruck des Zertifikats (öffentlich): Mit einem anderen Schlüssel ließe sich das Update nicht installieren
+          ZERTIFIKAT: 7540820836410dd8ab579bccfe5044f5c5cbe69cb0898c7b8c3c69b47a140bb2
+        run: |
+          werkzeug=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk=$RUNNER_TEMP/AllTube-$VERSION.apk
+          base64 -d <<< "$KEYSTORE_B64" > "$RUNNER_TEMP/app.jks"
+          "$werkzeug/apksigner" sign --ks "$RUNNER_TEMP/app.jks" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$apk" "$RUNNER_TEMP/app-release-unsigned.apk"
+          rm "$RUNNER_TEMP/app.jks"
+          "$werkzeug/apksigner" verify --print-certs "$apk" | grep -i "SHA-256 digest: $ZERTIFIKAT"
+          "$werkzeug/aapt2" dump badging "$apk" > "$RUNNER_TEMP/angaben.txt"
+          grep "name='de.ranger.alltube' versionCode='$CODE' versionName='$VERSION'" "$RUNNER_TEMP/angaben.txt"
+
+      - name: Übernehmen und veröffentlichen
+        if: ${{ !inputs.probe }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MSC: ${{ needs.bauen.outputs.msc }}
+          SHARED: ${{ needs.bauen.outputs.shared }}
+        # Commit und Tag gehen zusammen oder gar nicht hoch; hat sich neubau inzwischen bewegt, scheitert der Lauf.
+        # Release und Datei getrennt: `gh release create <datei>` legt erst einen Entwurf an, das lehnte GitHub hier mit 403 ab.
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          sed -i "s/versionCode = .*/versionCode = $CODE/; s/versionName = .*/versionName = \"$VERSION\"/" app/build.gradle.kts
+          git add app/build.gradle.kts
+          git update-index --cacheinfo "160000,$MSC,MediaServiceCore" --cacheinfo "160000,$SHARED,SharedModules"
+          git commit -m "AllTube $VERSION: YouTube-Zugang auf Stand von SmartTube $TAG"
+          git tag "v$VERSION"
+          git push --atomic origin HEAD:neubau "v$VERSION"
+          gh release create "v$VERSION" --verify-tag --title "AllTube $VERSION" --notes "- YouTube-Zugang auf den Stand von SmartTube $TAG gebracht."
+          gh release upload "v$VERSION" "$RUNNER_TEMP/AllTube-$VERSION.apk"
+
+  melden:
+    needs: [bauen, veroeffentlichen]
+    if: failure() && needs.bauen.outputs.los && !inputs.probe
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.bauen.outputs.tag }}
+          VERSION: ${{ needs.bauen.outputs.version }}
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --title "SmartTube $TAG: Abgleich gescheitert" --body "Protokoll: $LAUF
+
+          Beheben, dann dieses Issue schließen; der nächste Lauf versucht es neu. Gibt es den Tag v$VERSION schon, fehlt nur das Release oder seine APK: von Hand nachholen."

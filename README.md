@@ -36,14 +36,16 @@ Nötig sind JDK 17 und das Android SDK.
 
 ## Entwickeln
 
-**Live-Tests** laufen auf dem angeschlossenen Gerät gegen YouTube, die ersten drei vor jeder Veröffentlichung:
+**Live-Tests** laufen auf dem angeschlossenen Gerät gegen YouTube, die ersten drei vor jeder Veröffentlichung von Hand:
 
 - `scripts/live.sh Vertrag VERTRAG`: Antworten von YouTube, nur lesend
 - `scripts/live.sh Stoerung STOERUNG`: Verhalten bei einem YouTube-Ausfall
 - `scripts/live.sh Spielprobe PROBE`: Pause und Neustart am echten Player
 - `scripts/live.sh DirektMessung MESSUNG`, ebenso `SabrMessung` und `LiveMessung`: spielen Videos und messen Abbrüche
 
-**SmartTube-Stand übernehmen:** `scripts/smarttube-update.sh` hebt beide Submodule auf die neueste SmartTube-Stable und lässt die Tests laufen. Eigene
+**SmartTube-Stand übernehmen:** Das macht GitHub selbst. [SmartTube-Abgleich](.github/workflows/smarttube-abgleich.yml) sucht alle sechs Stunden nach
+einer neuen SmartTube-Stable, hebt beide Submodule an, testet, baut und veröffentlicht die nächste Version; scheitert etwas, legt er ein Issue an.
+Am eigenen Rechner macht `scripts/smarttube-update.sh` dasselbe ohne Veröffentlichung, dafür mit Live-Test. Eigene
 Änderungen an den Submodulen gibt es nicht; alles läuft über `quelle/youtube/`.
 
 **Veröffentlichen:** `versionName` und `versionCode` in `app/build.gradle.kts` erhöhen, Release-APK bauen und als GitHub-Release mit Tag `vX.Y.Z`
